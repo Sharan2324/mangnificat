@@ -171,31 +171,29 @@ export function FestivalCountdown({
       className="magnificat-countdown-frame rounded-2xl border-2 border-[#C89D54] bg-[#FFFDF7] shadow-sm"
     >
       {/* Festive Deep Christmas Red Storybook Ribbon Header */}
-      <div className="magnificat-countdown-ribbon rounded-t-[14px] border-b-2 border-[#C89D54] bg-[#7F1D1D] px-3.5 py-2.5 text-[#FDF8EE] sm:px-6 sm:py-4">
+      <div className="magnificat-countdown-ribbon rounded-t-[14px] border-b-2 border-[#C89D54] bg-[#7F1D1D] px-3 py-2 text-[#FDF8EE] sm:px-6 sm:py-4">
         <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="storybook-sans inline-flex items-center gap-1 rounded-full border border-[#D6B477] bg-[#54182F] px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-[#E8CEA0] uppercase sm:gap-1.5 sm:px-3 sm:py-1 sm:text-xs">
-              <span aria-hidden="true" className="magnificat-countdown-star">
-                ✦
-              </span>
-              Magnificat 2026 · Dec 1–12
+          <span className="storybook-sans inline-flex items-center gap-1 rounded-full border border-[#D6B477] bg-[#54182F] px-2 py-0.5 text-[10px] font-bold tracking-wider whitespace-nowrap text-[#E8CEA0] uppercase sm:gap-1.5 sm:px-3 sm:py-1 sm:text-xs">
+            <span aria-hidden="true" className="magnificat-countdown-star">
+              ✦
             </span>
-          </div>
-          <span className="storybook-sans rounded-full border border-[#14532D] bg-[#F0FDF4] px-2.5 py-0.5 text-[11px] font-bold text-[#14532D] sm:px-3 sm:py-1 sm:text-xs">
+            Magnificat 2026 · Dec 1–12
+          </span>
+          <span className="storybook-sans rounded-full border border-[#14532D] bg-[#F0FDF4] px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-[#14532D] sm:px-3 sm:py-1 sm:text-xs">
             Asia/Kolkata (IST)
           </span>
         </div>
 
         <h2
           id="festival-countdown-heading"
-          className="storybook-heading mt-1.5 text-base font-bold tracking-tight text-[#FFFDF7] sm:mt-2.5 sm:text-2xl"
+          className="storybook-heading mt-1 text-base leading-snug font-bold tracking-tight text-[#FFFDF7] sm:mt-2.5 sm:text-2xl"
         >
           {headline}
         </h2>
       </div>
 
       {/* Main Countdown / Live / Unavailable Storybook Plaque */}
-      <div className="space-y-2.5 p-3 sm:space-y-4 sm:p-6">
+      <div className="space-y-2 p-2.5 sm:space-y-4 sm:p-6">
         <StorybookHollyDivider />
 
         {/* Phase-change-only polite status announcement (no per-second screen-reader spam) */}
@@ -204,11 +202,11 @@ export function FestivalCountdown({
         </p>
 
         {snapshot.phase === "BEFORE" && (
-          <div className="magnificat-countdown-reveal space-y-2.5 sm:space-y-4">
+          <div className="magnificat-countdown-reveal space-y-2 sm:space-y-4">
             <dl
               aria-live="off"
               aria-label={`Remaining time until Magnificat 2026 begins: ${snapshot.days} days, ${snapshot.hours} hours, ${snapshot.minutes} minutes, and ${snapshot.seconds} seconds in Asia/Kolkata timezone`}
-              className="storybook-sans grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-4"
+              className="storybook-sans grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4"
             >
               <CountdownUnitTile label="Days" value={snapshot.days} />
               <CountdownUnitTile label="Hours" value={snapshot.hours} />
@@ -216,7 +214,7 @@ export function FestivalCountdown({
               <CountdownUnitTile label="Seconds" value={snapshot.seconds} />
             </dl>
 
-            <div className="storybook-sans flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-[#D6C5A7] bg-[#F8F0DF] px-3 py-2 text-[11px] text-[#3E242E] sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm">
+            <div className="storybook-sans flex flex-wrap items-center justify-between gap-1 rounded-xl border border-[#D6C5A7] bg-[#F8F0DF] px-2.5 py-1.5 text-[11px] text-[#3E242E] sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm">
               <p className="font-semibold text-[#7F1D1D]">
                 Festival Dates: December 1–12, 2026 ({snapshot.startDateIst} to{" "}
                 {snapshot.endDateIst})

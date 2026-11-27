@@ -34,18 +34,17 @@ export default async function HomePage() {
   return (
     <div className="space-y-8">
       {/* Primary Hero + Live Christmas Countdown Focal Stage */}
-      <section className="storybook-paper grid gap-3 rounded-2xl border-2 border-[#C89D54] p-3.5 shadow-sm sm:gap-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
-        <div className="max-w-2xl space-y-2 sm:space-y-3 lg:col-start-1 lg:row-start-1">
-          <p className="storybook-sans inline-flex rounded-full border border-[#9B1C1C] bg-[#FFF0EE] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#9B1C1C] sm:px-3 sm:py-1 sm:text-xs">
+      <section className="storybook-paper grid gap-2.5 rounded-2xl border-2 border-[#C89D54] p-3 shadow-sm sm:gap-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
+        <div className="max-w-2xl space-y-1.5 sm:space-y-3 lg:col-start-1 lg:row-start-1">
+          <p className="storybook-sans inline-flex rounded-full border border-[#9B1C1C] bg-[#FFF0EE] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#9B1C1C] sm:px-3 sm:py-1 sm:text-xs">
             Magnificate 2026 · Dec 1–12 · Asia/Kolkata
           </p>
           <h1 className="storybook-heading text-2xl font-bold tracking-tight text-[#7F1D1D] sm:text-4xl">
             Santa&apos;s Christmas Journey
           </h1>
-          <p className="storybook-sans storybook-prose text-xs leading-relaxed text-[#292524] sm:text-base">
+          <p className="storybook-sans storybook-prose text-xs leading-snug text-[#292524] sm:text-base sm:leading-relaxed">
             A day of music, memories and messages of hope — Student Welfare Office
-            and Christ Music Society at CHRIST (Deemed to be University), Delhi NCR Campus
-            (Dec 1–12, 2026 · open without login).
+            &amp; Christ Music Society, CHRIST Delhi NCR (Dec 1–12 · no login required).
           </p>
         </div>
 
