@@ -1,0 +1,11 @@
+import { requireAuthenticatedUser } from "@/lib/auth/session";
+import { okResponse, withApiHandler } from "@/lib/http/api-response";
+import { listAssignedTasksForMember } from "@/server/services/club-portal.service";
+
+export const dynamic = "force-dynamic";
+
+export const GET = withApiHandler("GET /api/club/tasks", async (_req, { requestId }) => {
+  const { user } = await requireAuthenticatedUser();
+  const data = await listAssignedTasksForMember(user);
+  return okResponse(data, requestId, 200);
+});

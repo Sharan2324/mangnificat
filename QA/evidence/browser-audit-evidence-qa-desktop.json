@@ -1,0 +1,274 @@
+{
+  "project": "qa-desktop",
+  "generatedAt": "2026-11-25T20:57:23.529Z",
+  "securityHeaders": {
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
+    "cross-origin-opener-policy": "same-origin",
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    "strict-transport-security": null,
+    "x-powered-by": null
+  },
+  "httpBoundaryProbes": {
+    "unauthAdminEventsStatus": 401,
+    "csrfEvilOriginStatus": 403,
+    "authedCsrfEvilOriginStatus": 403,
+    "unsupportedMethodStatus": 405,
+    "malformedJsonStatus": 400
+  },
+  "openRedirectProbe": {
+    "input": "/\\evil.com",
+    "browserAttemptedExternalUrl": "http://evil.com/",
+    "afterSubmitUrl": "http://evil.com/",
+    "exploitable": true
+  },
+  "deepLinkRedirectTarget": "/admin",
+  "stalePhase1BannerTextPresent": true,
+  "mobileDrawerAccessible": null,
+  "storedXssExecuted": false,
+  "uiNetwork500AlertVisible": true,
+  "confirmDialogCancelAutoFocused": true,
+  "reducedMotionDashboardOk": true,
+  "postLogoutBackAuthStatus": 401,
+  "postLogoutBackFinalUrl": "http://127.0.0.1:3100/login?next=/admin",
+  "routes": [
+    {
+      "route": "/",
+      "status": 200,
+      "loadMs": 1866,
+      "h1Count": 1,
+      "axeViolationCount": 0,
+      "axeRuleIds": [],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "route": "/account",
+      "status": 200,
+      "loadMs": 2397,
+      "h1Count": 1,
+      "axeViolationCount": 0,
+      "axeRuleIds": [],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "route": "/admin",
+      "status": 200,
+      "loadMs": 1630,
+      "h1Count": 1,
+      "axeViolationCount": 1,
+      "axeRuleIds": [
+        "region"
+      ],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": [
+        "Hydration failed because the server rendered text didn't match the client. As a result this tree will be regenerated on the client. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`.\n- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.\n- Date formatting in a user's locale which doesn't match the server.\n- External changing data without sending a snapshot of it along with the HTML.\n- Invalid HTML tag nesting.\n\nIt can also happen if the client has a browser extension installed which messes with the HTML before React loaded.\n\nhttps://react.dev/link/hydration-mismatch\n\n  ...\n    <LoadingBoundary name=\"admin/\" loading={null}>\n      <HTTPAccessFallbackBoundary notFound={undefined} forbidden={undefined} unauthorized={undefined}>\n        <RedirectBoundary>\n          <RedirectErrorBoundary router={{...}}>\n            <InnerLayoutRouter url=\"/admin\" tree={[...]} params={{}} renderTree={{...}} segmentPath={[...]} ...>\n              <SegmentViewNode type=\"page\" pagePath=\"admin/page...\">\n                <SegmentTrieNode>\n                <AdminPage>\n                  <AdminDashboardClient initialOverview={{users:{...}, ...}}>\n                    <div className=\"space-y-6\">\n                      <div>\n                      <StatusBanner>\n                      <section>\n                      <ResponsiveTable caption=\"Recent Adm...\" rows={[...]} rowKey={function rowKey} ...>\n                        <div tabIndex={0} role=\"region\" aria-labelledby=\"_R_29bnf9e...\" className=\"admin-tabl...\">\n                          <table className=\"admin-resp...\">\n                            <caption>\n                            <thead>\n                            <tbody>\n                              <tr>\n                                <td data-label=\"Time\">\n+                                 11/26/2026, 2:26:09 AM\n-                                 26/11/2026, 2:26:09 am\n                                ...\n                              ...\n                      ...\n              ...\n            ...\n"
+      ]
+    },
+    {
+      "route": "/admin/events",
+      "status": 200,
+      "loadMs": 1611,
+      "h1Count": 1,
+      "axeViolationCount": 0,
+      "axeRuleIds": [],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "route": "/admin/schedule",
+      "status": 200,
+      "loadMs": 2361,
+      "h1Count": 1,
+      "axeViolationCount": 0,
+      "axeRuleIds": [],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "route": "/admin/registrations",
+      "status": 200,
+      "loadMs": 2517,
+      "h1Count": 1,
+      "axeViolationCount": 0,
+      "axeRuleIds": [],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "route": "/admin/participation",
+      "status": 200,
+      "loadMs": 2371,
+      "h1Count": 1,
+      "axeViolationCount": 0,
+      "axeRuleIds": [],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "route": "/admin/students",
+      "status": 200,
+      "loadMs": 2562,
+      "h1Count": 1,
+      "axeViolationCount": 0,
+      "axeRuleIds": [],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "route": "/admin/club-members",
+      "status": 200,
+      "loadMs": 2694,
+      "h1Count": 1,
+      "axeViolationCount": 0,
+      "axeRuleIds": [],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "route": "/admin/roles",
+      "status": 200,
+      "loadMs": 2495,
+      "h1Count": 1,
+      "axeViolationCount": 0,
+      "axeRuleIds": [],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "route": "/admin/secret-santa",
+      "status": 200,
+      "loadMs": 2821,
+      "h1Count": 1,
+      "axeViolationCount": 0,
+      "axeRuleIds": [],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "route": "/admin/treasure-hunt",
+      "status": 200,
+      "loadMs": 2695,
+      "h1Count": 1,
+      "axeViolationCount": 0,
+      "axeRuleIds": [],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "route": "/admin/letters",
+      "status": 200,
+      "loadMs": 2757,
+      "h1Count": 1,
+      "axeViolationCount": 0,
+      "axeRuleIds": [],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "route": "/admin/gallery",
+      "status": 200,
+      "loadMs": 2814,
+      "h1Count": 1,
+      "axeViolationCount": 0,
+      "axeRuleIds": [],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "route": "/admin/memories",
+      "status": 200,
+      "loadMs": 2825,
+      "h1Count": 1,
+      "axeViolationCount": 0,
+      "axeRuleIds": [],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "route": "/admin/announcements",
+      "status": 200,
+      "loadMs": 2737,
+      "h1Count": 1,
+      "axeViolationCount": 0,
+      "axeRuleIds": [],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "route": "/admin/content",
+      "status": 200,
+      "loadMs": 2842,
+      "h1Count": 1,
+      "axeViolationCount": 0,
+      "axeRuleIds": [],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "route": "/admin/settings",
+      "status": 200,
+      "loadMs": 2866,
+      "h1Count": 1,
+      "axeViolationCount": 0,
+      "axeRuleIds": [],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "route": "/admin/audit-logs",
+      "status": 200,
+      "loadMs": 3009,
+      "h1Count": 1,
+      "axeViolationCount": 1,
+      "axeRuleIds": [
+        "region"
+      ],
+      "horizontalOverflow": false,
+      "brokenImages": 0,
+      "consoleErrors": [],
+      "pageErrors": [
+        "Hydration failed because the server rendered text didn't match the client. As a result this tree will be regenerated on the client. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`.\n- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.\n- Date formatting in a user's locale which doesn't match the server.\n- External changing data without sending a snapshot of it along with the HTML.\n- Invalid HTML tag nesting.\n\nIt can also happen if the client has a browser extension installed which messes with the HTML before React loaded.\n\nhttps://react.dev/link/hydration-mismatch\n\n  ...\n    <LoadingBoundary name=\"audit-logs/\" loading={null}>\n      <HTTPAccessFallbackBoundary notFound={undefined} forbidden={undefined} unauthorized={undefined}>\n        <RedirectBoundary>\n          <RedirectErrorBoundary router={{...}}>\n            <InnerLayoutRouter url=\"/admin/aud...\" tree={[...]} params={{}} renderTree={{...}} segmentPath={[...]} ...>\n              <SegmentViewNode type=\"page\" pagePath=\"admin/audi...\">\n                <SegmentTrieNode>\n                <AdminAuditLogsPage>\n                  <AuditLogsViewer initialLogs={[...]} targetTypes={[...]}>\n                    <div className=\"space-y-6\">\n                      <div>\n                      <StatusBanner>\n                      <form>\n                      <ResponsiveTable caption=\"Audit Even...\" rows={[...]} rowKey={function rowKey} columns={[...]}>\n                        <div tabIndex={0} role=\"region\" aria-labelledby=\"_R_4inebnf...\" className=\"admin-tabl...\">\n                          <table className=\"admin-resp...\">\n                            <caption>\n                            <thead>\n                            <tbody>\n                              <tr>\n                                <td data-label=\"Timestamp\">\n+                                 11/26/2026, 2:26:46 AM\n-                                 26/11/2026, 2:26:46 am\n                                ...\n                              ...\n              ...\n            ...\n"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+MAGNIFICATE — INDEPENDENT MASTER QA BASELINE & ADVERSARIAL COMMAND LOG
+Captured: 2026-11-26 (IST) / 2026-11-25T20:53–21:05Z
+Workspace: c:\Users\Sharan Biju\Documents\doc\MCA\mmm\MAGNIFICATE
+Application Source Mutations During QA: NONE (src/ and prisma/ unmodified)
+
+========================================================================
+1. ESLINT (`npm run lint`)
+========================================================================
+Command: npm run lint
+Result: PASS (exit code 0; 0 errors, 0 warnings across src/, prisma/, scripts/, tests/, QA/)
+
+========================================================================
+2. TYPESCRIPT (`npm run typecheck`)
+========================================================================
+Command: npm run typecheck (`tsc --noEmit`)
+Result: PASS (exit code 0; 0 errors)
+
+========================================================================
+3. DATABASE MIGRATIONS & IDEMPOTENT SEED (`npx tsx scripts/verify-seed.ts`)
+========================================================================
+Command: npx tsx scripts/verify-seed.ts
+Result: PASS (exit code 0)
+Applied migrations against isolated @prisma/dev PostgreSQL:
+  - 20261125190834_init
+  - 20261125195440_phase2_admin_models
+  - 20261126020500_secret_santa_club_ownership
+Output: SEED_VERIFY_COUNTS: {"roles":3,"permissions":40,"rolePermissions":52,"users":1,"settings":2}
+
+========================================================================
+4. PRODUCTION BUILD (`npm run build`)
+========================================================================
+Command: npm run build (`next build --webpack`)
+Result: PASS (exit code 0)
+Output:
+  - Compiled successfully in 4.5s
+  - Finished TypeScript in 7.2s
+  - Generating static pages using 23 workers (6/6) in 325ms
+  - Route count built cleanly (App pages + /api/* route handlers)
+
+========================================================================
+5. EXISTING BASELINE VITEST SUITE (`npm run test`)
+========================================================================
+Command: npm run test (`vitest run`)
+Result: PASS (exit code 0; 11 test files, 50 tests passed, 0 failed, 0 skipped; Duration: 130.95s)
+Breakdown:
+  - tests/unit/* (6 files, 30 tests passed): admin-phase2 (4), crypto-and-errors (4), csrf (8), permissions (5), storage (4), validation (5)
+  - tests/integration/* (3 files, 12 tests passed): foundation (5), admin-portal (4), secret-santa-clubs (3)
+  - tests/security/* (2 files, 8 tests passed): authorization (7), admin-phase2-security (1)
+
+========================================================================
+6. EXISTING BASELINE PLAYWRIGHT E2E + AXE SUITE (`npm run test:e2e`)
+========================================================================
+Command: npm run test:e2e (`tsx scripts/run-e2e.ts`)
+Result: PASS (exit code 0; 6 tests passed across chromium-desktop & chromium-mobile Pixel 7; Duration: 1.2m)
+Files:
+  - tests/e2e/foundation.spec.ts (desktop + mobile)
+  - tests/e2e/admin-portal.spec.ts (desktop + mobile + initial auth checks)
+
+========================================================================
+7. INDEPENDENT QA BACKEND, CONCURRENCY, DB & PERF PROBE SUITE
+========================================================================
+Command: npx vitest run --config QA/suites/vitest.qa.config.ts
+Result: Test runner PASS (exit code 0; 1 test file, 1 comprehensive probe suite, Duration: 32.11s)
+Findings Recorded to QA/evidence/backend-audit-evidence.json:
+  - Total structured observations: 14 (5 PASS, 9 DEFECT_CONFIRMED)
+  - Benchmark: Admin dashboard avg ~48.0ms (max 53.25ms across 10 calls; 469.00ms total for 15 concurrent calls); 270+ user list 38.84ms.
+
+========================================================================
+8. INDEPENDENT QA BROWSER, SECURITY, A11Y & 19-ROUTE SWEEP
+========================================================================
+Command: npx tsx scripts/run-e2e.ts --config QA/suites/playwright.qa.config.ts
+Result: Test runner PASS (exit code 0; 2 project runs across qa-desktop [1280x800] & qa-mobile [Pixel 7]; Duration: 2.3m)
+Evidence Files:
+  - QA/evidence/browser-audit-evidence-qa-desktop.json
+  - QA/evidence/browser-audit-evidence-qa-mobile.json
+  - QA/evidence/desktop-dashboard.png
+  - QA/evidence/mobile-dashboard.png
+Key Confirmed Browser Findings:
+  - Open Redirect via /login?next=%2F%5Cevil.com -> browser attempted http://evil.com/
+  - React Hydration Mismatch on /admin and /admin/audit-logs (26/11/2026 vs 11/26/2026 AM/PM) + axe 'region' rule on .skip-link
+  - Unauth /admin/events redirects to /login?next=/admin (deep link path truncated)
+  - Missing HSTS header (strict-transport-security: null)
+  - Stale "Phase 1" / "Magnificate Foundation" branding visible in header
+
+========================================================================
+9. NPM VULNERABILITY AUDIT (`npm audit --json`)
+========================================================================
+Command: npm audit --json
+Result: BLOCKED (Offline/airgapped sandbox environment)
+Exact Output:
+  request to https://registry.npmjs.org/-/npm/v1/security/advisories/bulk failed, reason: getaddrinfo ENOTFOUND registry.npmjs.org

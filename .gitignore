@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Next.js build & cache
+.next/
+.next-e2e/
+out/
+next-env.d.ts
+tsconfig.tsbuildinfo
+
+# Environment secrets
+.env
+.env.local
+.env.*.local
+
+# Generated Prisma Client
+src/generated/prisma/
+
+# Local media uploads & dev database state (never commit user uploads or local DB files)
+storage/uploads/*
+!storage/uploads/.gitkeep
+.prisma-dev/
+
+# Testing & coverage
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

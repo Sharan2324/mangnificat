@@ -1,0 +1,983 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================================
+// Enums
+// ============================================================================
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING_SETUP
+}
+
+enum RoleKey {
+  ADMIN
+  CLUB_MEMBER
+  STUDENT
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+enum ClubMemberType {
+  REPRESENTATIVE
+  ORGANIZING_TEAM
+  VOLUNTEER
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  ARCHIVED
+}
+
+enum EventVisibility {
+  PUBLIC
+  CLUB_ONLY
+  SELECTED_PARTICIPANTS
+}
+
+enum RegistrationStatus {
+  PENDING
+  CONFIRMED
+  WAITLISTED
+  CANCELLED
+  REJECTED
+}
+
+enum ParticipationStatus {
+  REGISTERED
+  ATTENDED
+  COMPLETED
+  AWARDED
+}
+
+enum ModerationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum SecretSantaStatus {
+  DRAFT
+  SIGNUP_OPEN
+  MATCHED
+  COMPLETED
+}
+
+enum SecretSantaGiftStatus {
+  PENDING
+  PURCHASED
+  DROPPED_OFF
+  RECEIVED
+}
+
+enum TreasureHuntMode {
+  INDIVIDUAL
+  TEAM
+  BOTH
+}
+
+enum TreasureHuntClueType {
+  TEXT_CODE
+  QR_TOKEN
+  MANUAL_MARSHAL
+}
+
+enum TreasureHuntProgressStatus {
+  UNLOCKED
+  SOLVED
+}
+
+enum AnnouncementPriority {
+  NORMAL
+  IMPORTANT
+  URGENT
+}
+
+enum AnnouncementAudience {
+  PUBLIC
+  STUDENTS
+  CLUB_MEMBERS
+  ALL_INTERNAL
+}
+
+enum AnnouncementStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum StorageProviderType {
+  LOCAL
+  S3
+  R2
+}
+
+enum EmailType {
+  INVITATION
+  EVENT_UPDATE
+}
+
+enum EmailDeliveryStatus {
+  PENDING
+  ACCEPTED_BY_PROVIDER
+  FAILED
+  RETRIED
+}
+
+// ============================================================================
+// Identity, Authentication & Invitations
+// ============================================================================
+
+model User {
+  id                String     @id @default(uuid()) @db.Uuid
+  email             String     @unique
+  name              String
+  passwordHash      String?
+  studentIdentifier String?    @unique
+  department        String?
+  yearOfStudy       Int?
+  phone             String?
+  status            UserStatus @default(ACTIVE)
+  emailVerifiedAt   DateTime?
+  lastLoginAt       DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  sessions                  Session[]
+  passwordResetTokens       PasswordResetToken[]
+  userRoles                 UserRole[]                     @relation("UserRolesUser")
+  assignedUserRoles         UserRole[]                     @relation("UserRolesAssignedBy")
+  userPermissions           UserPermission[]               @relation("UserPermissionsUser")
+  assignedUserPermissions   UserPermission[]               @relation("UserPermissionsAssignedBy")
+  acceptedInvitation        Invitation?                    @relation("InvitationAcceptedUser")
+  createdInvitations        Invitation[]                   @relation("InvitationCreatedBy")
+  revokedInvitations        Invitation[]                   @relation("InvitationRevokedBy")
+  clubMemberships           ClubMembership[]               @relation("ClubMembershipUser")
+  assignedClubMemberships   ClubMembership[]               @relation("ClubMembershipAssignedBy")
+  grantedResponsibilities   MemberResponsibility[]         @relation("ResponsibilityGrantedBy")
+  eventAssignments          EventAssignment[]              @relation("EventAssignmentUser")
+  createdEventAssignments   EventAssignment[]              @relation("EventAssignmentAssignedBy")
+  ownedEvents               Event[]                        @relation("EventOwner")
+  eventAudienceAccess       EventAudienceParticipant[]     @relation("EventAudienceUser")
+  grantedEventAudiences     EventAudienceParticipant[]     @relation("EventAudienceGrantedBy")
+  registrations             EventRegistration[]            @relation("RegistrationUser")
+  checkedInRegistrations    EventRegistration[]            @relation("RegistrationCheckedInBy")
+  teamRegistrations         EventRegistrationParticipant[]
+  createdScheduleItems      ScheduleItem[]                 @relation("ScheduleCreatedBy")
+  participationRecords      ParticipationRecord[]          @relation("ParticipationUser")
+  recordedParticipations    ParticipationRecord[]          @relation("ParticipationRecordedBy")
+  createdSecretSantaRounds  SecretSantaCampaign[]          @relation("SecretSantaCreatedBy")
+  secretSantaParticipations SecretSantaParticipant[]
+  authoredLetters           UnsentLetter[]                 @relation("UnsentLetterAuthor")
+  moderatedLetters          UnsentLetter[]                 @relation("UnsentLetterModeratedBy")
+  submittedGalleryItems     GalleryItem[]                  @relation("GallerySubmittedBy")
+  moderatedGalleryItems     GalleryItem[]                  @relation("GalleryModeratedBy")
+  authoredMemories          MemoryItem[]                   @relation("MemoryAuthor")
+  moderatedMemories         MemoryItem[]                   @relation("MemoryModeratedBy")
+  createdAnnouncements      Announcement[]                 @relation("AnnouncementCreatedBy")
+  updatedContentBlocks      PublicContentBlock[]           @relation("ContentBlockUpdatedBy")
+  huntCaptainTeams          TreasureHuntTeam[]             @relation("TreasureHuntTeamCaptain")
+  huntParticipations        TreasureHuntParticipant[]
+  verifiedHuntSubmissions   TreasureHuntSubmission[]       @relation("HuntSubmissionVerifiedBy")
+  uploadedMedia             MediaAsset[]                   @relation("MediaUploadedBy")
+  updatedSettings           PlatformSetting[]              @relation("PlatformSettingUpdatedBy")
+  auditLogs                 AuditLog[]                     @relation("AuditLogActor")
+  emailDeliveriesTriggered  EmailDeliveryLog[]             @relation("EmailTriggeredBy")
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Session {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  ipAddress    String?
+  userAgent    String?
+  lastActiveAt DateTime  @default(now())
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model Invitation {
+  id                       String           @id @default(uuid()) @db.Uuid
+  email                    String
+  inviteeName              String?
+  studentIdentifier        String?
+  department               String?
+  yearOfStudy              Int?
+  tokenHash                String           @unique
+  roleId                   String           @db.Uuid
+  clubId                   String?          @db.Uuid
+  clubMemberType           ClubMemberType?
+  intendedResponsibilities Json?
+  status                   InvitationStatus @default(PENDING)
+  expiresAt                DateTime
+  acceptedAt               DateTime?
+  acceptedUserId           String?          @unique @db.Uuid
+  revokedAt                DateTime?
+  revokedById              String?              @db.Uuid
+  emailStatus              EmailDeliveryStatus?
+  emailProviderId          String?
+  emailLastAttemptAt       DateTime?
+  emailSentAt              DateTime?
+  emailAttempts            Int                  @default(0)
+  emailLastError           String?
+  createdById              String               @db.Uuid
+  createdAt                DateTime             @default(now())
+  updatedAt                DateTime             @updatedAt
+
+  role            Role               @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  club            Club?              @relation(fields: [clubId], references: [id], onDelete: SetNull)
+  acceptedUser    User?              @relation("InvitationAcceptedUser", fields: [acceptedUserId], references: [id], onDelete: SetNull)
+  revokedBy       User?              @relation("InvitationRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+  createdBy       User               @relation("InvitationCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  emailDeliveries EmailDeliveryLog[]
+
+  @@index([email, status])
+  @@index([status, expiresAt])
+  @@index([createdById])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model RateLimitEntry {
+  key       String   @id
+  count     Int      @default(0)
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([resetAt])
+}
+
+// ============================================================================
+// Roles & Permissions (RBAC)
+// ============================================================================
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         RoleKey  @unique
+  name        String
+  description String?
+  isSystem    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  rolePermissions RolePermission[]
+  userRoles       UserRole[]
+  invitations     Invitation[]
+}
+
+model Permission {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  module      String
+  description String
+  createdAt   DateTime @default(now())
+
+  rolePermissions RolePermission[]
+  userPermissions UserPermission[]
+
+  @@index([module])
+}
+
+model RolePermission {
+  roleId       String   @db.Uuid
+  permissionId String   @db.Uuid
+  assignedAt   DateTime @default(now())
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model UserRole {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @db.Uuid
+  roleId       String   @db.Uuid
+  assignedById String?  @db.Uuid
+  assignedAt   DateTime @default(now())
+
+  user       User  @relation("UserRolesUser", fields: [userId], references: [id], onDelete: Cascade)
+  role       Role  @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  assignedBy User? @relation("UserRolesAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@unique([userId, roleId])
+  @@index([roleId])
+}
+
+model UserPermission {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @db.Uuid
+  permissionId String   @db.Uuid
+  granted      Boolean  @default(true)
+  assignedById String?  @db.Uuid
+  assignedAt   DateTime @default(now())
+
+  user       User       @relation("UserPermissionsUser", fields: [userId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  assignedBy User?      @relation("UserPermissionsAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@unique([userId, permissionId])
+  @@index([permissionId])
+}
+
+// ============================================================================
+// Club & Assignments
+// ============================================================================
+
+model Club {
+  id               String   @id @default(uuid()) @db.Uuid
+  slug             String   @unique
+  name             String
+  description      String?
+  isActive         Boolean  @default(true)
+  isOrganizingClub Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  memberships          ClubMembership[]
+  invitations          Invitation[]
+  events               Event[]
+  secretSantaCampaigns SecretSantaCampaign[]
+
+  @@index([isOrganizingClub, isActive])
+}
+
+model ClubMembership {
+  id           String         @id @default(uuid()) @db.Uuid
+  clubId       String         @db.Uuid
+  userId       String         @db.Uuid
+  memberType   ClubMemberType @default(ORGANIZING_TEAM)
+  title        String?
+  isActive     Boolean        @default(true)
+  assignedById String?        @db.Uuid
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  club             Club                   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user             User                   @relation("ClubMembershipUser", fields: [userId], references: [id], onDelete: Cascade)
+  assignedBy       User?                  @relation("ClubMembershipAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
+  responsibilities MemberResponsibility[]
+  eventAssignments EventAssignment[]
+
+  @@unique([clubId, userId])
+  @@index([userId, isActive])
+}
+
+model MemberResponsibility {
+  id               String     @id @default(uuid()) @db.Uuid
+  clubMembershipId String     @db.Uuid
+  code             String
+  label            String
+  notes            String?
+  status           TaskStatus @default(PENDING)
+  memberNotes      String?
+  completedAt      DateTime?
+  grantedById      String?    @db.Uuid
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @default(now()) @updatedAt
+
+  clubMembership ClubMembership @relation(fields: [clubMembershipId], references: [id], onDelete: Cascade)
+  grantedBy      User?          @relation("ResponsibilityGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+
+  @@unique([clubMembershipId, code])
+  @@index([clubMembershipId, status])
+}
+
+model EventAssignment {
+  id                     String   @id @default(uuid()) @db.Uuid
+  eventId                String   @db.Uuid
+  userId                 String   @db.Uuid
+  clubMembershipId       String?  @db.Uuid
+  responsibility         String
+  canManageEvent         Boolean  @default(false)
+  canManageRegistrations Boolean  @default(false)
+  canTrackParticipation  Boolean  @default(false)
+  assignedById           String?  @db.Uuid
+  isActive               Boolean  @default(true)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  event          Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user           User            @relation("EventAssignmentUser", fields: [userId], references: [id], onDelete: Cascade)
+  clubMembership ClubMembership? @relation(fields: [clubMembershipId], references: [id], onDelete: SetNull)
+  assignedBy     User?           @relation("EventAssignmentAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@unique([eventId, userId])
+  @@index([userId, isActive])
+}
+
+// ============================================================================
+// Events, Schedule, Registrations & Participation
+// ============================================================================
+
+model Event {
+  id                   String          @id @default(uuid()) @db.Uuid
+  slug                 String          @unique
+  title                String
+  subtitle             String?
+  description          String
+  category             String?
+  venue                String?
+  startsAt             DateTime
+  endsAt               DateTime
+  registrationOpensAt  DateTime?
+  registrationClosesAt DateTime?
+  capacity             Int?
+  teamSizeMin          Int             @default(1)
+  teamSizeMax          Int             @default(1)
+  publicationStatus    EventStatus     @default(DRAFT)
+  visibility           EventVisibility @default(PUBLIC)
+  requiresApproval     Boolean         @default(false)
+  metadata             Json?
+  bannerMediaId        String?         @db.Uuid
+  clubId               String?         @db.Uuid
+  ownerId              String          @db.Uuid
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  bannerMedia          MediaAsset?                @relation("EventBannerMedia", fields: [bannerMediaId], references: [id], onDelete: SetNull)
+  club                 Club?                      @relation(fields: [clubId], references: [id], onDelete: SetNull)
+  owner                User                       @relation("EventOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  assignments          EventAssignment[]
+  audienceParticipants EventAudienceParticipant[]
+  registrations        EventRegistration[]
+  scheduleItems        ScheduleItem[]
+  participationRecords ParticipationRecord[]
+  galleryItems         GalleryItem[]
+  emailDeliveries      EmailDeliveryLog[]
+
+  @@index([publicationStatus, visibility])
+  @@index([startsAt])
+  @@index([clubId])
+}
+
+model ScheduleItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  eventId     String?  @db.Uuid
+  dayDate     DateTime
+  startTime   String
+  endTime     String
+  title       String
+  description String?
+  venue       String?
+  track       String?
+  sortOrder   Int      @default(0)
+  isPublished Boolean  @default(false)
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  event     Event? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  createdBy User   @relation("ScheduleCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([dayDate, sortOrder])
+  @@index([isPublished, dayDate])
+}
+
+model EventAudienceParticipant {
+  id          String   @id @default(uuid()) @db.Uuid
+  eventId     String   @db.Uuid
+  userId      String   @db.Uuid
+  grantedById String?  @db.Uuid
+  createdAt   DateTime @default(now())
+
+  event     Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user      User  @relation("EventAudienceUser", fields: [userId], references: [id], onDelete: Cascade)
+  grantedBy User? @relation("EventAudienceGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+}
+
+model EventRegistration {
+  id            String             @id @default(uuid()) @db.Uuid
+  eventId       String             @db.Uuid
+  userId        String             @db.Uuid
+  status        RegistrationStatus @default(CONFIRMED)
+  teamName      String?
+  answers       Json?
+  checkInCode   String             @unique
+  checkedInAt   DateTime?
+  checkedInById String?            @db.Uuid
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  event        Event                          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user         User                           @relation("RegistrationUser", fields: [userId], references: [id], onDelete: Cascade)
+  checkedInBy  User?                          @relation("RegistrationCheckedInBy", fields: [checkedInById], references: [id], onDelete: SetNull)
+  participants EventRegistrationParticipant[]
+
+  @@unique([eventId, userId])
+  @@index([eventId, status])
+  @@index([userId])
+}
+
+model EventRegistrationParticipant {
+  id             String   @id @default(uuid()) @db.Uuid
+  registrationId String   @db.Uuid
+  userId         String   @db.Uuid
+  isLead         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  registration EventRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([registrationId, userId])
+}
+
+model ParticipationRecord {
+  id           String              @id @default(uuid()) @db.Uuid
+  userId       String              @db.Uuid
+  eventId      String?             @db.Uuid
+  activityType String
+  status       ParticipationStatus @default(ATTENDED)
+  points       Int                 @default(0)
+  remarks      String?
+  recordedById String              @db.Uuid
+  recordedAt   DateTime            @default(now())
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  user       User   @relation("ParticipationUser", fields: [userId], references: [id], onDelete: Cascade)
+  event      Event? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  recordedBy User   @relation("ParticipationRecordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([userId, recordedAt])
+  @@index([eventId, status])
+}
+
+// ============================================================================
+// Secret Santa (Strict Privacy Isolation)
+// ============================================================================
+
+model SecretSantaCampaign {
+  id             String            @id @default(uuid()) @db.Uuid
+  clubId         String            @db.Uuid
+  year           Int
+  title          String
+  description    String?
+  budgetRule     String?
+  signupOpensAt  DateTime?
+  signupClosesAt DateTime?
+  exchangeAt     DateTime?
+  status         SecretSantaStatus @default(DRAFT)
+  matchedAt      DateTime?
+  createdById    String            @db.Uuid
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  club         Club                     @relation(fields: [clubId], references: [id], onDelete: Restrict)
+  createdBy    User                     @relation("SecretSantaCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  participants SecretSantaParticipant[]
+  pairs        SecretSantaPair[]
+
+  @@unique([clubId, year])
+  @@index([clubId])
+  @@index([year, status])
+}
+
+model SecretSantaParticipant {
+  id               String                @id @default(uuid()) @db.Uuid
+  campaignId       String                @db.Uuid
+  userId           String                @db.Uuid
+  wishlist         String?
+  preferences      String?
+  allergiesOrNotes String?
+  giftStatus       SecretSantaGiftStatus @default(PENDING)
+  joinedAt         DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+
+  campaign     SecretSantaCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  givingPair   SecretSantaPair?    @relation("SecretSantaGiver")
+  receivingPair SecretSantaPair?   @relation("SecretSantaReceiver")
+
+  @@unique([campaignId, userId])
+  @@index([campaignId, giftStatus])
+}
+
+model SecretSantaPair {
+  id                    String   @id @default(uuid()) @db.Uuid
+  campaignId            String   @db.Uuid
+  giverParticipantId    String   @unique @db.Uuid
+  receiverParticipantId String   @unique @db.Uuid
+  assignedAt            DateTime @default(now())
+  revealAllowed         Boolean  @default(false)
+
+  campaign            SecretSantaCampaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  giverParticipant    SecretSantaParticipant @relation("SecretSantaGiver", fields: [giverParticipantId], references: [id], onDelete: Cascade)
+  receiverParticipant SecretSantaParticipant @relation("SecretSantaReceiver", fields: [receiverParticipantId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, giverParticipantId])
+  @@unique([campaignId, receiverParticipantId])
+  @@index([campaignId])
+}
+
+// ============================================================================
+// Unsent Letters (Private Author Identity, Anonymous Public Projection)
+// ============================================================================
+
+model UnsentLetter {
+  id               String           @id @default(uuid()) @db.Uuid
+  authorId         String           @db.Uuid
+  recipientLabel   String
+  title            String?
+  body             String
+  moodTag          String?
+  moderationStatus ModerationStatus @default(PENDING)
+  moderatedById    String?          @db.Uuid
+  moderatedAt      DateTime?
+  moderationNotes  String?
+  publishedAt      DateTime?
+  submissionIpHash String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  author      User  @relation("UnsentLetterAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  moderatedBy User? @relation("UnsentLetterModeratedBy", fields: [moderatedById], references: [id], onDelete: SetNull)
+
+  @@index([moderationStatus, publishedAt])
+  @@index([authorId, createdAt])
+}
+
+// ============================================================================
+// Community Content: Gallery, Memories, Announcements & Public CMS
+// ============================================================================
+
+model GalleryItem {
+  id               String           @id @default(uuid()) @db.Uuid
+  title            String
+  caption          String?
+  category         String?
+  mediaAssetId     String           @db.Uuid
+  eventId          String?          @db.Uuid
+  submittedById    String           @db.Uuid
+  moderationStatus ModerationStatus @default(PENDING)
+  moderatedById    String?          @db.Uuid
+  moderatedAt      DateTime?
+  isFeatured       Boolean          @default(false)
+  sortOrder        Int              @default(0)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  mediaAsset  MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Restrict)
+  event       Event?     @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  submittedBy User       @relation("GallerySubmittedBy", fields: [submittedById], references: [id], onDelete: Restrict)
+  moderatedBy User?      @relation("GalleryModeratedBy", fields: [moderatedById], references: [id], onDelete: SetNull)
+
+  @@index([moderationStatus, isFeatured, sortOrder])
+  @@index([eventId])
+}
+
+model MemoryItem {
+  id               String           @id @default(uuid()) @db.Uuid
+  title            String
+  story            String
+  yearOrTag        String?
+  mediaAssetId     String?          @db.Uuid
+  authorId         String           @db.Uuid
+  moderationStatus ModerationStatus @default(PENDING)
+  moderatedById    String?          @db.Uuid
+  moderatedAt      DateTime?
+  isFeatured       Boolean          @default(false)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  mediaAsset  MediaAsset? @relation(fields: [mediaAssetId], references: [id], onDelete: SetNull)
+  author      User        @relation("MemoryAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  moderatedBy User?       @relation("MemoryModeratedBy", fields: [moderatedById], references: [id], onDelete: SetNull)
+
+  @@index([moderationStatus, isFeatured, createdAt])
+}
+
+model Announcement {
+  id          String               @id @default(uuid()) @db.Uuid
+  title       String
+  body        String
+  priority    AnnouncementPriority @default(NORMAL)
+  audience    AnnouncementAudience @default(PUBLIC)
+  status      AnnouncementStatus   @default(DRAFT)
+  pinned      Boolean              @default(false)
+  publishAt   DateTime?
+  expiresAt   DateTime?
+  createdById String               @db.Uuid
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  createdBy User @relation("AnnouncementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([status, audience, pinned])
+  @@index([publishAt])
+}
+
+model PublicContentBlock {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  section     String
+  title       String
+  subtitle    String?
+  body        String?
+  dataJson    Json?
+  sortOrder   Int      @default(0)
+  isPublished Boolean  @default(false)
+  updatedById String?  @db.Uuid
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  updatedBy User? @relation("ContentBlockUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([section, isPublished, sortOrder])
+}
+
+// ============================================================================
+// Treasure Hunt (Individual + Team Architecture)
+// ============================================================================
+
+model TreasureHuntConfig {
+  id                String           @id @default(uuid()) @db.Uuid
+  slug              String           @unique
+  title             String
+  description       String
+  participationMode TreasureHuntMode @default(BOTH)
+  isActive          Boolean          @default(false)
+  startsAt          DateTime?
+  endsAt            DateTime?
+  maxTeamSize       Int              @default(4)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  teams        TreasureHuntTeam[]
+  participants TreasureHuntParticipant[]
+  clues        TreasureHuntClue[]
+  submissions  TreasureHuntSubmission[]
+  progress     TreasureHuntProgress[]
+}
+
+model TreasureHuntTeam {
+  id            String   @id @default(uuid()) @db.Uuid
+  huntId        String   @db.Uuid
+  name          String
+  joinCodeHash  String
+  captainUserId String   @db.Uuid
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  hunt         TreasureHuntConfig        @relation(fields: [huntId], references: [id], onDelete: Cascade)
+  captain      User                      @relation("TreasureHuntTeamCaptain", fields: [captainUserId], references: [id], onDelete: Restrict)
+  participants TreasureHuntParticipant[]
+  submissions  TreasureHuntSubmission[]
+  progress     TreasureHuntProgress[]
+
+  @@unique([huntId, name])
+}
+
+model TreasureHuntParticipant {
+  id       String   @id @default(uuid()) @db.Uuid
+  huntId   String   @db.Uuid
+  userId   String   @db.Uuid
+  teamId   String?  @db.Uuid
+  score    Int      @default(0)
+  joinedAt DateTime @default(now())
+
+  hunt        TreasureHuntConfig       @relation(fields: [huntId], references: [id], onDelete: Cascade)
+  user        User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team        TreasureHuntTeam?        @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  submissions TreasureHuntSubmission[]
+  progress    TreasureHuntProgress[]
+
+  @@unique([huntId, userId])
+  @@index([teamId])
+}
+
+model TreasureHuntClue {
+  id         String               @id @default(uuid()) @db.Uuid
+  huntId     String               @db.Uuid
+  orderIndex Int
+  title      String
+  prompt     String
+  hint       String?
+  clueType   TreasureHuntClueType @default(TEXT_CODE)
+  answerHash String
+  points     Int                  @default(10)
+  isActive   Boolean              @default(true)
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+
+  hunt        TreasureHuntConfig       @relation(fields: [huntId], references: [id], onDelete: Cascade)
+  submissions TreasureHuntSubmission[]
+  progress    TreasureHuntProgress[]
+
+  @@unique([huntId, orderIndex])
+}
+
+model TreasureHuntSubmission {
+  id            String   @id @default(uuid()) @db.Uuid
+  huntId        String   @db.Uuid
+  clueId        String   @db.Uuid
+  participantId String   @db.Uuid
+  teamId        String?  @db.Uuid
+  submittedHash String?
+  isCorrect     Boolean
+  verifiedById  String?  @db.Uuid
+  createdAt     DateTime @default(now())
+
+  hunt        TreasureHuntConfig      @relation(fields: [huntId], references: [id], onDelete: Cascade)
+  clue        TreasureHuntClue        @relation(fields: [clueId], references: [id], onDelete: Cascade)
+  participant TreasureHuntParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  team        TreasureHuntTeam?       @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  verifiedBy  User?                   @relation("HuntSubmissionVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([huntId, clueId])
+  @@index([participantId])
+  @@index([teamId])
+}
+
+model TreasureHuntProgress {
+  id            String                     @id @default(uuid()) @db.Uuid
+  huntId        String                     @db.Uuid
+  clueId        String                     @db.Uuid
+  participantId String?                    @db.Uuid
+  teamId        String?                    @db.Uuid
+  status        TreasureHuntProgressStatus @default(UNLOCKED)
+  attempts      Int                        @default(0)
+  solvedAt      DateTime?
+  updatedAt     DateTime                   @updatedAt
+
+  hunt        TreasureHuntConfig       @relation(fields: [huntId], references: [id], onDelete: Cascade)
+  clue        TreasureHuntClue         @relation(fields: [clueId], references: [id], onDelete: Cascade)
+  participant TreasureHuntParticipant? @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  team        TreasureHuntTeam?        @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([clueId, participantId])
+  @@unique([clueId, teamId])
+  @@index([huntId, status])
+}
+
+// ============================================================================
+// Media Assets, Platform Settings & Audit Log
+// ============================================================================
+
+model MediaAsset {
+  id               String              @id @default(uuid()) @db.Uuid
+  storageProvider  StorageProviderType @default(LOCAL)
+  storageKey       String              @unique
+  originalFilename String
+  mimeType         String
+  sizeBytes        Int
+  sha256           String
+  altText          String?
+  uploadedById     String              @db.Uuid
+  isPublic         Boolean             @default(false)
+  createdAt        DateTime            @default(now())
+  deletedAt        DateTime?
+
+  uploadedBy   User          @relation("MediaUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+  events       Event[]       @relation("EventBannerMedia")
+  galleryItems GalleryItem[]
+  memoryItems  MemoryItem[]
+
+  @@index([uploadedById, createdAt])
+  @@index([isPublic, deletedAt])
+}
+
+model PlatformSetting {
+  key         String   @id
+  value       Json
+  category    String
+  isPublic    Boolean  @default(false)
+  description String?
+  updatedById String?  @db.Uuid
+  updatedAt   DateTime @updatedAt
+
+  updatedBy User? @relation("PlatformSettingUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([category, isPublic])
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String?  @db.Uuid
+  actorRole   String?
+  action      String
+  targetType  String
+  targetId    String?
+  requestId   String?
+  ipAddress   String?
+  userAgent   String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  actor User? @relation("AuditLogActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt])
+  @@index([action, createdAt])
+  @@index([targetType, targetId])
+  @@index([createdAt])
+}
+
+model EmailDeliveryLog {
+  id                String              @id @default(uuid()) @db.Uuid
+  batchKey          String?
+  emailType         EmailType
+  recipientEmail    String
+  recipientName     String?
+  subject           String
+  invitationId      String?             @db.Uuid
+  eventId           String?             @db.Uuid
+  triggeredById     String?             @db.Uuid
+  providerMessageId String?
+  status            EmailDeliveryStatus @default(PENDING)
+  attemptCount      Int                 @default(0)
+  errorMessage      String?
+  attemptedAt       DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  invitation  Invitation? @relation(fields: [invitationId], references: [id], onDelete: SetNull)
+  event       Event?      @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  triggeredBy User?       @relation("EmailTriggeredBy", fields: [triggeredById], references: [id], onDelete: SetNull)
+
+  @@index([emailType, status, attemptedAt])
+  @@index([invitationId])
+  @@index([eventId, batchKey])
+  @@index([recipientEmail])
+}

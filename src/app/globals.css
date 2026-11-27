@@ -1,0 +1,594 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 50;
+  padding: 0.75rem 1rem;
+  background-color: #0f172a;
+  color: #ffffff;
+  border-radius: 0.375rem;
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+:where(a:any-link, button, input, select, textarea):focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.form-control {
+  font: inherit;
+  font-size: max(1rem, 1em);
+  min-height: 48px;
+}
+
+.form-control:is(:user-invalid, .user-invalid-fallback) {
+  border-color: #b91c1c;
+  background-color: #fef2f2;
+}
+
+.form-control:user-valid {
+  border-color: #15803d;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  max-width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+}
+
+dialog::backdrop {
+  background-color: rgb(15 23 42 / 0.55);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.admin-table-region {
+  container-type: inline-size;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+}
+
+.admin-responsive-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.admin-responsive-table caption {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-weight: 600;
+  color: #0f172a;
+  background-color: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.admin-responsive-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 31;
+  background-color: #f1f5f9;
+  color: #0f172a;
+  font-weight: 600;
+  padding: 0.625rem 0.875rem;
+  border-bottom: 1px solid #cbd5e1;
+  white-space: nowrap;
+}
+
+.admin-responsive-table tbody td {
+  padding: 0.625rem 0.875rem;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: top;
+  color: #1e293b;
+}
+
+@container (width < 640px) {
+  .admin-responsive-table thead {
+    display: none;
+  }
+
+  .admin-responsive-table tr {
+    display: block;
+    border-bottom: 2px solid #cbd5e1;
+    padding: 0.5rem 0;
+  }
+
+  .admin-responsive-table tbody td {
+    display: grid;
+    grid-template-columns: minmax(7rem, 40%) 1fr;
+    gap: 0.5rem;
+    padding: 0.4rem 0.75rem;
+    border-bottom: 1px dashed #e2e8f0;
+    word-break: break-word;
+  }
+
+  .admin-responsive-table tbody td:last-child {
+    border-bottom: 0;
+  }
+
+  .admin-responsive-table tbody td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: #334155;
+  }
+}
+
+/* ============================================================================
+   Phase 4 — Retro 2D Storybook Theme & Composited Animations
+   ============================================================================ */
+
+:root {
+  --storybook-cream: #fffdf7;
+  --storybook-parchment: #f8f0df;
+  --storybook-crimson: #9b1c1c;
+  --storybook-pine: #14532d;
+  --storybook-powder: #e6f0f7;
+  --storybook-navy: #1e3a5f;
+  --storybook-gold: #92400e;
+  --storybook-ink: #1e1b18;
+}
+
+.storybook-shell {
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+  color: var(--storybook-ink);
+}
+
+.storybook-sans {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.storybook-heading {
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+  text-wrap: balance;
+}
+
+.storybook-prose {
+  text-wrap: pretty;
+}
+
+.storybook-paper {
+  background-color: var(--storybook-cream);
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(214, 230, 242, 0.42), transparent 46%),
+    radial-gradient(circle at 88% 12%, rgba(251, 232, 198, 0.48), transparent 44%),
+    linear-gradient(180deg, #fffdf7 0%, #f9f2e3 100%);
+  border: 1px solid #d6c5a7;
+}
+
+.storybook-chapter-grid {
+  container: chapters / inline-size;
+}
+
+@container chapters (inline-size > 46rem) {
+  .storybook-chapter-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+/* Composited-only Santa & storybook prop animations (strictly opt-in under no-preference) */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes santa-sleigh-glide {
+    0%, 100% {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(4px, -6px, 0) rotate(-1.5deg);
+    }
+  }
+
+  @keyframes santa-lantern-sway {
+    0%, 100% {
+      transform: rotate(-2.5deg);
+    }
+    50% {
+      transform: rotate(2.5deg);
+    }
+  }
+
+  @keyframes santa-mailbox-peek {
+    0%, 100% {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+      transform: translate3d(0, -4px, 0) scale(1.02);
+    }
+  }
+
+  @keyframes santa-scroll-unfurl {
+    0%, 100% {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+    }
+    50% {
+      transform: translate3d(0, -3px, 0);
+      opacity: 0.94;
+    }
+  }
+
+  @keyframes santa-compass-spin {
+    0%, 100% {
+      transform: rotate(-4deg);
+    }
+    50% {
+      transform: rotate(4deg);
+    }
+  }
+
+  @keyframes santa-ornament-pendulum {
+    0%, 100% {
+      transform: rotate(-3deg);
+    }
+    50% {
+      transform: rotate(3deg);
+    }
+  }
+
+  @keyframes santa-bell-chime {
+    0%, 100% {
+      transform: rotate(0deg) scale(1);
+    }
+    25% {
+      transform: rotate(-4deg) scale(1.03);
+    }
+    75% {
+      transform: rotate(4deg) scale(1.03);
+    }
+  }
+
+  .santa-pose-sleigh-arrive {
+    animation: santa-sleigh-glide 4.5s ease-in-out infinite;
+  }
+
+  .santa-pose-lantern-wave {
+    transform-origin: center top;
+    animation: santa-lantern-sway 3.8s ease-in-out infinite;
+  }
+
+  .santa-pose-mailbox-peek {
+    animation: santa-mailbox-peek 4.2s ease-in-out infinite;
+  }
+
+  .santa-pose-scroll-read {
+    animation: santa-scroll-unfurl 4.4s ease-in-out infinite;
+  }
+
+  .santa-pose-compass-point {
+    transform-origin: center;
+    animation: santa-compass-spin 5s ease-in-out infinite;
+  }
+
+  .santa-pose-ornament-hang {
+    transform-origin: center top;
+    animation: santa-ornament-pendulum 3.6s ease-in-out infinite;
+  }
+
+  .santa-pose-bell-cheer {
+    transform-origin: center top;
+    animation: santa-bell-chime 3.2s ease-in-out infinite;
+  }
+}
+
+.storybook-stage[data-motion-paused="true"] .storybook-animate {
+  animation-play-state: paused !important;
+}
+
+/* ============================================================================
+   Official Magnificat 2026 Branding — Burgundy, Rose, Champagne Gold & Polaroid
+   ============================================================================ */
+
+:root {
+  --magnificat-burgundy: #54182f;
+  --magnificat-burgundy-deep: #340b1a;
+  --magnificat-rose: #a66c78;
+  --magnificat-gold: #d6b477;
+  --magnificat-soft-gold: #e8cea0;
+  --magnificat-parchment: #fdf8ee;
+  --magnificat-cream: #f7ecdc;
+}
+
+.storybook-script {
+  font-family: "Brush Script MT", "Segoe Script", "Snell Roundhand", Georgia, serif;
+  font-style: italic;
+}
+
+.magnificat-loader-surface {
+  background-color: var(--magnificat-burgundy);
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(20, 83, 45, 0.22), transparent 42%),
+    radial-gradient(circle at 82% 80%, rgba(155, 28, 28, 0.24), transparent 46%),
+    radial-gradient(circle at 50% 38%, rgba(214, 180, 119, 0.14), transparent 52%),
+    radial-gradient(ellipse at center, #5e1b35 0%, #54182f 52%, #2c0815 100%);
+}
+
+.magnificat-boot-fade {
+  transition: opacity 150ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magnificat-boot-fade {
+    transition: none;
+  }
+}
+
+/* Position global snowfall between active fullscreen loader backdrop (z-40) and central crest card (z-50) */
+html:not([data-boot-seen="1"]):not([data-boot-loaded="1"])
+  body:has([data-initial-boot-screen="true"][data-boot-phase="active"])
+  .magnificate-snow-layer,
+body:has([data-route-loading-screen="true"][data-boot-phase="active"])
+  .magnificate-snow-layer {
+  z-index: 45;
+}
+
+/* Release boot overlay pointer-events the instant document load completes (while fade animation unmounts cleanly) */
+html[data-boot-loaded="1"]:not(
+    :has([data-route-loading-screen="true"][data-boot-phase="active"])
+  )
+  [data-initial-boot-screen="true"],
+html[data-boot-loaded="1"]:not(
+    :has([data-route-loading-screen="true"][data-boot-phase="active"])
+  )
+  [data-initial-boot-screen="true"]
+  > div {
+  pointer-events: none;
+}
+
+.magnificat-crest-plate[data-logo-failed="true"] .magnificat-crest-img {
+  display: none;
+}
+
+.magnificat-crest-plate[data-logo-failed="true"] .magnificat-crest-fallback {
+  display: flex;
+}
+
+/* Keep a single active loading status overlay if SSR streams while initial boot overlay is visible */
+body:has([data-initial-boot-screen="true"][data-boot-phase="active"])
+  [data-route-loading-screen="true"] {
+  display: none;
+}
+
+/* Suppress initial boot overlay pre-paint for already-booted browser sessions */
+html[data-boot-seen="1"] [data-initial-boot-screen="true"] {
+  display: none;
+}
+
+progress.magnificat-boot-progress {
+  appearance: none;
+  width: min(13rem, 72%);
+  height: 0.375rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(214, 180, 119, 0.45);
+  background-color: rgba(44, 8, 21, 0.85);
+  background-image: linear-gradient(
+    90deg,
+    rgba(214, 180, 119, 0.2) 0%,
+    #d6b477 40%,
+    #fdf8ee 50%,
+    #d6b477 60%,
+    rgba(214, 180, 119, 0.2) 100%
+  );
+  background-size: 220% 100%;
+  background-position: 50% 0;
+  overflow: hidden;
+}
+
+progress.magnificat-boot-progress:indeterminate::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress.magnificat-boot-progress:indeterminate::-webkit-progress-value {
+  background: transparent;
+}
+
+progress.magnificat-boot-progress:indeterminate::-moz-progress-bar {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes magnificat-ribbon-shimmer {
+    0% {
+      background-position: 100% 0;
+    }
+    100% {
+      background-position: -100% 0;
+    }
+  }
+
+  progress.magnificat-boot-progress:indeterminate {
+    animation: magnificat-ribbon-shimmer 2.1s ease-in-out infinite;
+  }
+}
+
+@media (forced-colors: active) {
+  progress.magnificat-boot-progress {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background-color: Canvas;
+    background-image: linear-gradient(
+      90deg,
+      Canvas 0%,
+      CanvasText 50%,
+      Canvas 100%
+    );
+  }
+}
+
+.magnificat-tree-stage {
+  background-color: var(--magnificat-burgundy);
+  background-image:
+    radial-gradient(circle at 50% 18%, rgba(214, 180, 119, 0.16), transparent 40%),
+    radial-gradient(ellipse at 50% 45%, #651c38 0%, #54182f 52%, #290713 100%);
+}
+
+.magnificat-polaroid {
+  background-color: #faf5ec;
+  border: 1px solid rgba(214, 180, 119, 0.55);
+  box-shadow:
+    0 10px 22px -6px rgba(15, 3, 8, 0.55),
+    0 2px 6px rgba(15, 3, 8, 0.3);
+  transform: rotate(var(--polaroid-tilt, 0deg));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes magnificat-star-twinkle {
+    0%, 100% {
+      opacity: 0.65;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.1);
+    }
+  }
+
+  .magnificat-star-twinkle {
+    animation: magnificat-star-twinkle 3.2s ease-in-out infinite;
+  }
+
+  .magnificat-polaroid {
+    transition:
+      transform 180ms ease-out,
+      box-shadow 180ms ease-out;
+  }
+
+  .magnificat-polaroid:hover,
+  .magnificat-polaroid:focus-visible {
+    transform: rotate(0deg) translate3d(0, -3px, 0) scale(1.04);
+    box-shadow:
+      0 16px 28px -6px rgba(15, 3, 8, 0.65),
+      0 0 0 2px #d6b477;
+  }
+}
+
+dialog.magnificat-lightbox:modal {
+  max-width: min(56rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  width: 100%;
+}
+
+dialog.magnificat-lightbox::backdrop {
+  background: rgba(24, 5, 12, 0.86);
+}
+
+@media (forced-colors: active) {
+  .storybook-paper,
+  .magnificat-polaroid,
+  .magnificat-tree-stage,
+  .magnificat-loader-surface {
+    background-image: none;
+    border: 2px solid CanvasText;
+  }
+
+  .magnificate-snow-layer {
+    display: none;
+  }
+}
+
+/* ============================================================================
+   Site-Wide Ambient Christmas Snowfall (CSS Composited & Motion-Safe)
+   ============================================================================ */
+
+.magnificate-snow-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  overflow: hidden;
+  overflow: clip;
+  contain: layout style paint;
+}
+
+.magnificate-snow-layer[data-animations-enabled="false"] {
+  display: none;
+}
+
+.magnificate-snowflake {
+  position: absolute;
+  top: 0;
+  left: var(--snow-x, 50%);
+  width: var(--snow-size, 4px);
+  height: var(--snow-size, 4px);
+  border-radius: 9999px;
+  pointer-events: none;
+  background-color: rgba(255, 252, 247, 0.94);
+  border: 1px solid rgba(196, 166, 146, 0.24);
+  opacity: 0;
+}
+
+@layer components {
+  main :where(a[href], button, input, select, textarea, summary, [role="button"]) {
+    position: relative;
+    z-index: 30;
+  }
+}
+
+.magnificate-snowflake[data-snowflake-tier="desktop"] {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .magnificate-snowflake[data-snowflake-tier="desktop"] {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes magnificat-snowfall-drift {
+    0% {
+      transform: translate3d(0, -6vh, 0);
+      opacity: 0;
+    }
+    8% {
+      opacity: var(--snow-opacity, 0.45);
+    }
+    28% {
+      transform: translate3d(calc(var(--snow-drift, 16px) * 0.65), 26vh, 0);
+    }
+    54% {
+      transform: translate3d(calc(var(--snow-drift, 16px) * -0.45), 54vh, 0);
+    }
+    80% {
+      transform: translate3d(var(--snow-drift, 16px), 82vh, 0);
+      opacity: var(--snow-opacity, 0.45);
+    }
+    100% {
+      transform: translate3d(calc(var(--snow-drift, 16px) * 0.25), 106vh, 0);
+      opacity: 0;
+    }
+  }
+
+  .magnificate-snow-layer[data-animations-enabled="true"] .magnificate-snowflake {
+    animation: magnificat-snowfall-drift var(--snow-duration, 16s) linear
+      var(--snow-delay, 0s) infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magnificate-snow-layer {
+    display: none;
+  }
+}
