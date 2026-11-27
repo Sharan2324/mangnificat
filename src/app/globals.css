@@ -592,3 +592,45 @@ dialog.magnificat-lightbox::backdrop {
     display: none;
   }
 }
+
+/* ============================================================================
+   Public Homepage Countdown — Motion-Safe Transitions & High-Contrast Mode
+   ============================================================================ */
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes magnificat-countdown-reveal {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 6px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  [data-animations-enabled="true"] .magnificat-countdown-reveal {
+    animation: magnificat-countdown-reveal 260ms ease-out;
+  }
+
+  [data-animations-enabled="true"] .magnificat-countdown-star {
+    display: inline-block;
+    animation: magnificat-star-twinkle 3.6s ease-in-out infinite;
+  }
+
+  .magnificat-countdown-tile {
+    transition: transform 180ms ease-out, border-color 180ms ease-out;
+  }
+
+  .magnificat-countdown-tile:hover {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+@media (forced-colors: active) {
+  .magnificat-countdown-frame,
+  .magnificat-countdown-tile {
+    forced-color-adjust: auto;
+    border-color: CanvasText;
+  }
+}

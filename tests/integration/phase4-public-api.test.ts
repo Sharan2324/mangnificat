@@ -284,6 +284,14 @@ describe("Phase 4 Public API & Strict Privacy Boundary Suite", () => {
       audioUrl: "/audio/carol-theme.mp3",
       title: "Winter Bells",
     });
+    expect(overviewData.countdown).toMatchObject({
+      configStatus: "PERIOD_START",
+      openingTimeConfigured: false,
+      startDateIst: "2026-12-01",
+      endDateIst: "2026-12-12",
+    });
+    expect(overviewData.countdown.days).toBeGreaterThanOrEqual(0);
+    expect(overviewData.countdown.seconds).toBeGreaterThanOrEqual(0);
 
     const galRes = await publicGalleryGet(
       getRequest("http://127.0.0.1:3100/api/public/gallery"),
@@ -350,5 +358,80 @@ describe("Phase 4 Public API & Strict Privacy Boundary Suite", () => {
       "chapter.day10",
       "hero.intro",
     ]);
+  });
+
+  it("reflects configurable event.festival_dates opening time and handles malformed payloads gracefully on GET /api/public/overview", async () => {
+    const prisma = getPrisma();
+    const adminRole = await prisma.role.findUniqueOrThrow({ where: { key: "ADMIN" } });
+    const admin = await prisma.user.create({
+      data: {
+        email: "countdown.admin@college.edu",
+        name: "Countdown Admin",
+        passwordHash: await hashPassword("AdminPass2026!"),
+        status: "ACTIVE",
+        userRoles: { create: { roleId: adminRole.id } },
+      },
+    });
+
+    await prisma.platformSetting.create({
+      data: {
+        key: "event.festival_dates",
+        category: "festival",
+        isPublic: true,
+        value: {
+          startDate: "2026-12-01",
+          endDate: "2026-12-12",
+          openingAtIso: "2026-12-01T09:30:00+05:30",
+        },
+        updatedById: admin.id,
+      },
+    });
+
+    const configuredRes = await publicOverviewGet(
+      getRequest("http://127.0.0.1:3100/api/public/overview"),
+      {}
+    );
+    expect(configuredRes.status).toBe(200);
+    const configuredCountdown = (await configuredRes.json()).data.countdown;
+    expect(configuredCountdown).toMatchObject({
+      configStatus: "CONFIRMED",
+      openingTimeConfigured: true,
+      startDateIst: "2026-12-01",
+      endDateIst: "2026-12-12",
+    });
+    expect(Date.parse(configuredCountdown.openingAtIso)).toBe(
+      Date.parse("2026-12-01T09:30:00+05:30")
+    );
+    expect(configuredCountdown.openingLabelIst).toContain("IST");
+    expect(Number.isInteger(configuredCountdown.days)).toBe(true);
+    expect(Number.isInteger(configuredCountdown.seconds)).toBe(true);
+
+    // Malformed override without timezone offset degrades gracefully instead of crashing or emitting NaN
+    await prisma.platformSetting.update({
+      where: { key: "event.festival_dates" },
+      data: {
+        value: {
+          startDate: "2026-12-01",
+          endDate: "2026-12-12",
+          openingAtIso: "2026-12-01T09:30:00",
+        },
+      },
+    });
+
+    const malformedRes = await publicOverviewGet(
+      getRequest("http://127.0.0.1:3100/api/public/overview"),
+      {}
+    );
+    expect(malformedRes.status).toBe(200);
+    const malformedCountdown = (await malformedRes.json()).data.countdown;
+    expect(malformedCountdown).toMatchObject({
+      phase: "UNAVAILABLE",
+      configStatus: "INVALID",
+      openingTimeConfigured: false,
+      days: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+    });
   });
 });

@@ -203,3 +203,11 @@ Phase 0 audit is complete, and the architectural plan is ready. **Phase 1 cannot
 6. **Creative Document:** Confirm when `Christmas 2026 — Santa's Christmas Journey` will be provided (recommended before Phase 2 CMS/content modeling; mandatory before Phase 4).
 
 Once approved, **Phase 1 (Shared Application Foundation)** will initialize the codebase, database schema, migrations, authentication, RBAC engine, shared validation, media/file service, logging/audit service, error handling, and test infrastructure.
+
+---
+
+## 17. Project Brief Addendum (2026-11-28 — Magnificat 2026 Public Countdown Requirement)
+
+- **Scope & Restriction:** Added as an **inspection-only brief & architecture addendum** without modifying application code, database schemas, authentication, or deployment configuration (pending explicit approval before implementation).
+- **Summary of Architecture Integration:** A public, unauthenticated Magnificat 2026 countdown belongs prominently on the homepage ([`src/app/page.tsx`](./src/app/page.tsx)), reusing the existing `PlatformSetting` configuration model (`event.festival_dates`, extended to support a configurable `Asia/Kolkata` opening timestamp `openingAtIso` and explicit `openingConfirmed` state rather than inventing an opening time), shared calculation separation in [`src/lib/festival/days.ts`](./src/lib/festival/days.ts), CMS branding & reduced-motion infrastructure, and a purple/gold visual upgrade replacing the countdown timer cleanly with a celebratory Event-Live state once the confirmed opening timestamp is reached.
+- **Detailed Architecture & Gap Analysis:** See [`COUNTDOWN_REQUIREMENT_ARCHITECTURE_BRIEF.md`](./COUNTDOWN_REQUIREMENT_ARCHITECTURE_BRIEF.md) and [`PROJECT_STATUS.md`](./PROJECT_STATUS.md).

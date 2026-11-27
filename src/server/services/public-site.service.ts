@@ -7,6 +7,8 @@ import {
   getCountdownSnapshot,
   getFestivalDays,
   isFestivalDateUnlocked,
+  resolveAuthoritativeFestivalConfig,
+  type FestivalCountdownConfig,
 } from "@/lib/festival/days";
 import { formatIstDate } from "@/lib/format/date";
 import { canAccessEvent, hasPermission, hasRole, type AuthUserContext } from "@/lib/permissions/policy";
@@ -46,29 +48,28 @@ function isSameOriginAudioUrl(url: unknown): url is string {
   );
 }
 
-export async function getPublicFestivalDates() {
+export async function getPublicFestivalDates(): Promise<{
+  startDate: string;
+  endDate: string;
+  config: FestivalCountdownConfig;
+}> {
   const prisma = getPrisma();
   const setting = await prisma.platformSetting.findFirst({
     where: { key: "event.festival_dates", isPublic: true },
     select: { value: true },
   });
-  let startDate = FESTIVAL_START_DATE;
-  let endDate = FESTIVAL_END_DATE;
 
-  if (setting && typeof setting.value === "object" && setting.value !== null) {
-    const val = setting.value as Record<string, unknown>;
-    if (
-      typeof val.startDate === "string" &&
-      ISO_DATE_RE.test(val.startDate) &&
-      typeof val.endDate === "string" &&
-      ISO_DATE_RE.test(val.endDate) &&
-      val.endDate >= val.startDate
-    ) {
-      startDate = val.startDate;
-      endDate = val.endDate;
-    }
-  }
-  return { startDate, endDate };
+  const config = resolveAuthoritativeFestivalConfig({
+    dbSettingValue: setting?.value,
+    hasDbSettingRow: Boolean(setting),
+    envOpeningAtIso: process.env.MAGNIFICATE_OPENING_AT ?? null,
+  });
+
+  return {
+    startDate: config.isValid ? config.startDate : FESTIVAL_START_DATE,
+    endDate: config.isValid ? config.endDate : FESTIVAL_END_DATE,
+    config,
+  };
 }
 
 export async function getPublicMusicConfig(): Promise<{
@@ -656,11 +657,7 @@ export async function getPublicHomepageSnapshot(
     getPublicMusicConfig(),
   ]);
 
-  const countdown = getCountdownSnapshot(
-    now,
-    festivalDates.startDate,
-    festivalDates.endDate
-  );
+  const countdown = getCountdownSnapshot(now, festivalDates.config);
   const festivalDays = getFestivalDays(
     now,
     festivalDates.startDate,

@@ -33,10 +33,10 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-8">
-      {/* Hero Section */}
-      <section className="storybook-paper rounded-2xl p-6 shadow-sm sm:p-8">
+      {/* Primary Hero + Live Christmas Countdown Focal Stage */}
+      <section className="storybook-paper space-y-6 rounded-2xl border-2 border-[#C89D54] p-5 shadow-sm sm:p-8">
         <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
-          <div className="max-w-2xl space-y-4">
+          <div className="max-w-2xl space-y-3">
             <p className="storybook-sans inline-flex rounded-full border border-[#9B1C1C] bg-[#FFF0EE] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#9B1C1C]">
               Magnificate 2026 · Dec 1–12 · Asia/Kolkata
             </p>
@@ -44,53 +44,63 @@ export default async function HomePage() {
               Santa&apos;s Christmas Journey
             </h1>
             <p className="storybook-sans storybook-prose text-base text-[#292524]">
-              Step inside the Magnificate 2026 storybook. Explore twelve painted festival chapters, approved event announcements, curated gallery memories, and daily December 1–12 schedules without needing to sign in.
+              A day of music, memories and messages of hope — join Student Welfare Office
+              and Christ Music Society at CHRIST (Deemed to be University), Delhi NCR Campus
+              from December 1–12, 2026 without needing to sign in.
             </p>
-
-            <div className="storybook-sans flex flex-wrap gap-3 pt-1">
-              <Link
-                href="/events"
-                className="inline-flex min-h-11 items-center rounded-md bg-[#9B1C1C] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#7F1D1D]"
-              >
-                Explore All Events
-              </Link>
-              <Link
-                href="/gallery"
-                className="inline-flex min-h-11 items-center rounded-md border-2 border-[#14532D] bg-white px-4 py-2 text-sm font-semibold text-[#14532D] hover:bg-[#F0FDF4]"
-              >
-                Public Gallery
-              </Link>
-              <Link
-                href="/schedule"
-                className="inline-flex min-h-11 items-center rounded-md border-2 border-[#1E3A5F] bg-white px-4 py-2 text-sm font-semibold text-[#1E3A5F] hover:bg-[#F1F7FB]"
-              >
-                Schedule &amp; Archive
-              </Link>
-              {authUser && (
-                <Link
-                  href="/account"
-                  className="inline-flex min-h-11 items-center rounded-md border border-[#92400E] bg-[#FEF3C7] px-4 py-2 text-sm font-semibold text-[#78350F] hover:bg-[#FDE68A]"
-                >
-                  My Session ({authUser.roles.join(", ")})
-                </Link>
-              )}
-            </div>
           </div>
 
           <div className="flex flex-col items-center gap-2 self-center lg:self-auto">
             <SantaCompanion pose="sleigh-arrive" size="lg" />
             <span className="storybook-sans text-xs font-medium text-[#57534E]">
-              2D Storybook Companion · Vector Art Placeholder
+              2D Storybook Companion · Christmas 2026
             </span>
           </div>
+        </div>
+
+        {/* Live IST Festival Countdown (Focal Centerpiece) */}
+        <FestivalCountdown
+          key={`${snapshot.countdown.configStatus}:${snapshot.countdown.openingAtIso ?? "none"}`}
+          initialSnapshot={snapshot.countdown}
+        />
+
+        <div className="storybook-sans flex flex-wrap items-center justify-between gap-3 border-t border-[#D6C5A7] pt-4">
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/events"
+              className="inline-flex min-h-11 items-center rounded-md bg-[#9B1C1C] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#7F1D1D]"
+            >
+              Explore All Events
+            </Link>
+            <Link
+              href="/schedule"
+              className="inline-flex min-h-11 items-center rounded-md border-2 border-[#1E3A5F] bg-white px-4 py-2 text-sm font-semibold text-[#1E3A5F] hover:bg-[#F1F7FB]"
+            >
+              Schedule &amp; Archive
+            </Link>
+            <Link
+              href="/gallery"
+              className="inline-flex min-h-11 items-center rounded-md border-2 border-[#14532D] bg-white px-4 py-2 text-sm font-semibold text-[#14532D] hover:bg-[#F0FDF4]"
+            >
+              Public Gallery
+            </Link>
+            {authUser && (
+              <Link
+                href="/account"
+                className="inline-flex min-h-11 items-center rounded-md border border-[#92400E] bg-[#FEF3C7] px-4 py-2 text-sm font-semibold text-[#78350F] hover:bg-[#FDE68A]"
+              >
+                My Session ({authUser.roles.join(", ")})
+              </Link>
+            )}
+          </div>
+          <p className="text-xs font-semibold text-[#78350F]">
+            Open to all campus visitors · No login required
+          </p>
         </div>
       </section>
 
       {/* Optional Background Music Control (Never Autoplays) */}
       <BackgroundMusicControl config={snapshot.musicConfig} />
-
-      {/* Live IST Festival Countdown */}
-      <FestivalCountdown initialSnapshot={snapshot.countdown} />
 
       {/* Interactive Christmas Objects + 7 Santa Animation States */}
       <InteractiveChristmasObjects />
