@@ -366,7 +366,8 @@ html[data-boot-loaded="1"]:not(
 }
 
 /* Keep a single active loading status overlay if SSR streams while initial boot overlay is visible */
-body:has([data-initial-boot-screen="true"][data-boot-phase="active"])
+html:not([data-boot-seen="1"])
+  body:has([data-initial-boot-screen="true"][data-boot-phase="active"])
   [data-route-loading-screen="true"] {
   display: none;
 }

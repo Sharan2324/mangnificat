@@ -34,38 +34,31 @@ export default async function HomePage() {
   return (
     <div className="space-y-8">
       {/* Primary Hero + Live Christmas Countdown Focal Stage */}
-      <section className="storybook-paper space-y-6 rounded-2xl border-2 border-[#C89D54] p-5 shadow-sm sm:p-8">
-        <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
-          <div className="max-w-2xl space-y-3">
-            <p className="storybook-sans inline-flex rounded-full border border-[#9B1C1C] bg-[#FFF0EE] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#9B1C1C]">
-              Magnificate 2026 · Dec 1–12 · Asia/Kolkata
-            </p>
-            <h1 className="storybook-heading text-3xl font-bold tracking-tight text-[#7F1D1D] sm:text-4xl">
-              Santa&apos;s Christmas Journey
-            </h1>
-            <p className="storybook-sans storybook-prose text-base text-[#292524]">
-              A day of music, memories and messages of hope — join Student Welfare Office
-              and Christ Music Society at CHRIST (Deemed to be University), Delhi NCR Campus
-              from December 1–12, 2026 without needing to sign in.
-            </p>
-          </div>
-
-          <div className="flex flex-col items-center gap-2 self-center lg:self-auto">
-            <SantaCompanion pose="sleigh-arrive" size="lg" />
-            <span className="storybook-sans text-xs font-medium text-[#57534E]">
-              2D Storybook Companion · Christmas 2026
-            </span>
-          </div>
+      <section className="storybook-paper grid gap-4 rounded-2xl border-2 border-[#C89D54] p-4 shadow-sm sm:gap-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
+        <div className="max-w-2xl space-y-2.5 sm:space-y-3 lg:col-start-1 lg:row-start-1">
+          <p className="storybook-sans inline-flex rounded-full border border-[#9B1C1C] bg-[#FFF0EE] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#9B1C1C]">
+            Magnificate 2026 · Dec 1–12 · Asia/Kolkata
+          </p>
+          <h1 className="storybook-heading text-3xl font-bold tracking-tight text-[#7F1D1D] sm:text-4xl">
+            Santa&apos;s Christmas Journey
+          </h1>
+          <p className="storybook-sans storybook-prose text-sm text-[#292524] sm:text-base">
+            A day of music, memories and messages of hope — join Student Welfare Office
+            and Christ Music Society at CHRIST (Deemed to be University), Delhi NCR Campus
+            from December 1–12, 2026 without needing to sign in.
+          </p>
         </div>
 
         {/* Live IST Festival Countdown (Focal Centerpiece) */}
-        <FestivalCountdown
-          key={`${snapshot.countdown.configStatus}:${snapshot.countdown.openingAtIso ?? "none"}`}
-          initialSnapshot={snapshot.countdown}
-        />
+        <div className="lg:col-span-2">
+          <FestivalCountdown
+            key={`${snapshot.countdown.configStatus}:${snapshot.countdown.openingAtIso ?? "none"}`}
+            initialSnapshot={snapshot.countdown}
+          />
+        </div>
 
-        <div className="storybook-sans flex flex-wrap items-center justify-between gap-3 border-t border-[#D6C5A7] pt-4">
-          <div className="flex flex-wrap gap-3">
+        <div className="storybook-sans flex flex-wrap items-center justify-between gap-3 border-t border-[#D6C5A7] pt-3 sm:pt-4 lg:col-span-2">
+          <div className="flex flex-wrap gap-2.5 sm:gap-3">
             <Link
               href="/events"
               className="inline-flex min-h-11 items-center rounded-md bg-[#9B1C1C] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#7F1D1D]"
@@ -96,6 +89,13 @@ export default async function HomePage() {
           <p className="text-xs font-semibold text-[#78350F]">
             Open to all campus visitors · No login required
           </p>
+        </div>
+
+        <div className="flex flex-col items-center gap-2 justify-self-center lg:col-start-2 lg:row-start-1">
+          <SantaCompanion pose="sleigh-arrive" size="lg" />
+          <span className="storybook-sans text-xs font-medium text-[#57534E]">
+            2D Storybook Companion · Christmas 2026
+          </span>
         </div>
       </section>
 

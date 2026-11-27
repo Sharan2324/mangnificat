@@ -71,16 +71,18 @@ export function LettersModerationManager({
 
   async function confirmDeleteLetter() {
     if (!deleteTarget) return;
-    setBusyId(deleteTarget.id);
+    const deletedId = deleteTarget.id;
+    setBusyId(deletedId);
     setError(null);
     setSuccess(null);
     try {
-      await apiFetch(`/api/admin/letters/${deleteTarget.id}`, {
+      await apiFetch(`/api/admin/letters/${deletedId}`, {
         method: "DELETE",
       });
       setDeleteTarget(null);
-      await reload();
+      setLetters((prev) => prev.filter((item) => item.id !== deletedId));
       setSuccess("Unsent letter deleted.");
+      void reload().catch(() => {});
     } catch (err) {
       setError(err instanceof Error ? err.message : "Delete failed");
     } finally {
