@@ -76,7 +76,7 @@ function AdminNavLinks({ onNavigate }: { onNavigate?: () => void }) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     onClick={onNavigate}
-                    className={`flex min-h-11 items-center rounded-md border-l-4 px-3 py-2 text-sm transition-colors ${
+                    className={`flex min-h-11 items-center rounded-md border-l-4 px-3 py-2 text-sm ${
                       active
                         ? "border-emerald-700 bg-slate-900 font-semibold text-white"
                         : "border-transparent font-medium text-slate-800 hover:border-slate-400 hover:bg-slate-100 hover:text-slate-950"
