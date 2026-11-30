@@ -24,7 +24,7 @@ async function main() {
         key: "event.festival_dates",
         category: "general",
         isPublic: true,
-        description: "Official Magnificate Christmas 2026 event dates",
+        description: "Official Magnificat Christmas 2026 event dates",
         value: { startDate: "2026-12-01", endDate: "2026-12-12" },
       },
       update: {},
@@ -58,9 +58,9 @@ async function main() {
         where: { slug: "magnificate-organizing-club" },
         create: {
           slug: "magnificate-organizing-club",
-          name: "Magnificate Organizing Club",
+          name: "Magnificat Organizing Club",
           description:
-            "Canonical student organizing committee managing Magnificate Christmas 2026 operations.",
+            "Canonical student organizing committee managing Magnificat Christmas 2026 operations.",
           isActive: true,
           isOrganizingClub: true,
         },
@@ -97,13 +97,13 @@ async function main() {
         where: { email: seedEmail },
         create: {
           email: seedEmail,
-          name: seedName || "Magnificate Admin",
+          name: seedName || "Magnificat Admin",
           passwordHash,
           status: "ACTIVE",
           emailVerifiedAt: new Date(),
         },
         update: {
-          name: seedName || "Magnificate Admin",
+          name: seedName || "Magnificat Admin",
           status: "ACTIVE",
         },
       });

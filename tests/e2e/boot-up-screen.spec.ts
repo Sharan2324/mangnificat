@@ -76,7 +76,7 @@ test.describe("Christmas Boot-Up / Initial Loading Screen", () => {
       await expect(bootScreen).toBeVisible();
       await expect(bootScreen).toHaveAttribute("role", "status");
       await expect(bootScreen).toHaveAttribute("aria-busy", "true");
-      await expect(bootScreen).toContainText("Magnificate 2026");
+      await expect(bootScreen).toContainText("Magnificat 2026");
       await expect(bootScreen).toContainText("Letters from Christmas");
       await expect(bootScreen).toContainText(
         "Preparing your Christmas journey..."
@@ -180,14 +180,14 @@ test.describe("Christmas Boot-Up / Initial Loading Screen", () => {
       await expect(page).toHaveURL(/\/events$/);
       await expect(bootScreen).toHaveCount(0);
 
-      await page.locator('header nav a[href="/gallery"]').click();
-      await expect(page).toHaveURL(/\/gallery$/);
+      await page.locator('header nav a[href="/schedule"]').click();
+      await expect(page).toHaveURL(/\/schedule$/);
       await expect(bootScreen).toHaveCount(0);
 
       // Even a full page reload within the same browser session suppresses boot flash pre-paint
       await page.reload();
       await expect(
-        page.getByRole("heading", { name: /Magnificate Public Photo Gallery/i })
+        page.getByRole("heading", { name: /Festival Daily Schedule & Archive/i })
       ).toBeVisible();
       await expect(bootScreen).toHaveCount(0);
       expect(pageErrors).toEqual([]);
@@ -235,7 +235,7 @@ test.describe("Christmas Boot-Up / Initial Loading Screen", () => {
         route.fulfill({ status: 404, body: "Not found" })
       );
 
-      await fallbackPage.goto("/gallery?__loadingPreview=1", {
+      await fallbackPage.goto("/schedule?__loadingPreview=1", {
         waitUntil: "commit",
       });
       const bootScreen = fallbackPage.locator('[data-initial-boot-screen="true"]');
@@ -250,7 +250,7 @@ test.describe("Christmas Boot-Up / Initial Loading Screen", () => {
       await expect(bootScreen).toBeHidden({ timeout: 10_000 });
       await expect(
         fallbackPage.getByRole("heading", {
-          name: /Magnificate Public Photo Gallery/i,
+          name: /Festival Daily Schedule & Archive/i,
         })
       ).toBeVisible();
     } finally {

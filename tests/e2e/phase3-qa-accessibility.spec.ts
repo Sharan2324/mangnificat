@@ -134,6 +134,7 @@ test.describe("Phase 3 QA — Browser, Keyboard, Focus, Empty/Error States & Red
 
     if (isMobile) {
       const menuBtn = page.getByRole("button", { name: "Open club navigation menu" });
+      await expect(menuBtn).toHaveAttribute("data-hydrated", "true");
       await menuBtn.focus();
       await page.keyboard.press("Enter");
       const drawer = page.getByRole("dialog", { name: "Club member navigation drawer" });

@@ -68,7 +68,7 @@ test.describe("Phase 3 Complete Club Member Portal End-to-End", () => {
       headers: { "X-Requested-With": "fetch" },
       data: {
         slug: `org-club-${uniqueSuffix}`.toLowerCase(),
-        name: `Magnificate Organizing Club ${uniqueSuffix}`,
+        name: `Magnificat Organizing Club ${uniqueSuffix}`,
         isOrganizingClub: true,
         isActive: true,
       },

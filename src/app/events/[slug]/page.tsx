@@ -11,6 +11,7 @@ import { getCurrentAuthContext } from "@/lib/auth/session";
 import { NotFoundError } from "@/lib/errors/app-error";
 import { resolveEventTheme } from "@/lib/festival/themes";
 import { formatIstDate, formatIstDateTime } from "@/lib/format/date";
+import { canAccessClubCommunityAndGallery } from "@/lib/permissions/policy";
 import {
   getPublicEventBySlug,
   getPublicMusicConfig,
@@ -57,8 +58,9 @@ export default async function EventDetailPage({
     throw err;
   }
 
-  const musicConfig = await getPublicMusicConfig();
+  const [musicConfig] = await Promise.all([getPublicMusicConfig()]);
   const theme = resolveEventTheme(event);
+  const canAccessMemberGallery = canAccessClubCommunityAndGallery(authUser);
 
   return (
     <div className="space-y-8">
@@ -233,51 +235,53 @@ export default async function EventDetailPage({
         )}
       </section>
 
-      {/* Event Approved Public Gallery Photos */}
-      <section className="rounded-2xl border border-[#D6C5A7] bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="storybook-heading text-2xl font-bold text-[#14532D]">
-            Event Gallery Moments
-          </h2>
-          <Link
-            href={`/gallery?eventSlug=${encodeURIComponent(event.slug)}`}
-            className="storybook-sans inline-flex min-h-11 items-center text-xs font-semibold text-[#14532D] underline"
-          >
-            View in Public Gallery
-          </Link>
-        </div>
-
-        {event.galleryItems.length === 0 ? (
-          <p className="storybook-sans mt-3 text-sm text-[#44403C]">
-            No approved public gallery photos have been linked to this event yet.
-          </p>
-        ) : (
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {event.galleryItems.map((photo) => (
-              <figure
-                key={photo.id}
-                className="overflow-hidden rounded-xl border border-[#D6C5A7] bg-[#FFFDF7]"
-              >
-                <Image
-                  src={`/api/media/${photo.mediaAssetId}`}
-                  alt={photo.mediaAsset.altText ?? photo.title}
-                  width={640}
-                  height={420}
-                  unoptimized
-                  loading="lazy"
-                  className="h-48 w-full object-cover"
-                />
-                <figcaption className="storybook-sans p-3">
-                  <p className="text-sm font-bold text-[#1E1B18]">{photo.title}</p>
-                  {photo.caption && (
-                    <p className="mt-1 text-xs text-[#44403C]">{photo.caption}</p>
-                  )}
-                </figcaption>
-              </figure>
-            ))}
+      {/* Event Gallery Moments (Club Members Only) */}
+      {canAccessMemberGallery && (
+        <section className="rounded-2xl border border-[#D6C5A7] bg-white p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="storybook-heading text-2xl font-bold text-[#14532D]">
+              Event Gallery Moments
+            </h2>
+            <Link
+              href={`/gallery?eventSlug=${encodeURIComponent(event.slug)}`}
+              className="storybook-sans inline-flex min-h-11 items-center text-xs font-semibold text-[#14532D] underline"
+            >
+              View in Club Gallery
+            </Link>
           </div>
-        )}
-      </section>
+
+          {event.galleryItems.length === 0 ? (
+            <p className="storybook-sans mt-3 text-sm text-[#44403C]">
+              No approved gallery photos have been linked to this event yet.
+            </p>
+          ) : (
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {event.galleryItems.map((photo) => (
+                <figure
+                  key={photo.id}
+                  className="overflow-hidden rounded-xl border border-[#D6C5A7] bg-[#FFFDF7]"
+                >
+                  <Image
+                    src={`/api/media/${photo.mediaAssetId}`}
+                    alt={photo.mediaAsset.altText ?? photo.title}
+                    width={640}
+                    height={420}
+                    unoptimized
+                    loading="lazy"
+                    className="h-48 w-full object-cover"
+                  />
+                  <figcaption className="storybook-sans p-3">
+                    <p className="text-sm font-bold text-[#1E1B18]">{photo.title}</p>
+                    {photo.caption && (
+                      <p className="mt-1 text-xs text-[#44403C]">{photo.caption}</p>
+                    )}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

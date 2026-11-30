@@ -5,6 +5,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { BrandLoadingScreen } from "@/components/branding/BrandLoadingScreen";
 import { resolveSectionHomeHref } from "@/components/branding/CmsLogoMark";
+import {
+  buildEventUpdateEmailTemplate,
+  buildInvitationEmailTemplate,
+} from "@/lib/email/templates";
 import { buildChristmasTreeLayout } from "@/lib/festival/gallery-tree";
 
 describe("Christmas Tree Gallery Layout & CMS Branding Components", () => {
@@ -47,7 +51,8 @@ describe("Christmas Tree Gallery Layout & CMS Branding Components", () => {
     expect(resolveSectionHomeHref("/admin/events", ["ADMIN"]).href).toBe("/admin");
     expect(resolveSectionHomeHref("/member/tasks", ["CLUB_MEMBER"]).href).toBe("/member");
     expect(resolveSectionHomeHref("/student", ["STUDENT"]).href).toBe("/");
-    expect(resolveSectionHomeHref("/gallery").href).toBe("/");
+    expect(resolveSectionHomeHref("/gallery").label).toContain("Magnificat");
+    expect(resolveSectionHomeHref("/gallery").label).not.toContain("Magnificate");
     expect(resolveSectionHomeHref("/events/starlight").href).toBe("/");
     expect(resolveSectionHomeHref("/login").href).toBe("/");
     // Non-admin visiting /admin falls back cleanly
@@ -65,7 +70,8 @@ describe("Christmas Tree Gallery Layout & CMS Branding Components", () => {
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain('src="/branding/cms-logo-animated.svg"');
     expect(html).toContain("magnificat-loader-surface");
-    expect(html).toContain("Magnificate 2026");
+    expect(html).toContain("Magnificat 2026");
+    expect(html).not.toContain("Magnificate");
     expect(html).toContain("Letters from Christmas");
     expect(html).toContain("Preparing your festive correspondence...");
     expect(html).not.toContain("animate-spin");
@@ -83,5 +89,30 @@ describe("Christmas Tree Gallery Layout & CMS Branding Components", () => {
     expect(svg).toContain("@keyframes cms-violin");
     expect(svg).toContain("@keyframes cms-bar");
     expect(svg).toContain("@media (prefers-reduced-motion:reduce)");
+  });
+
+  it("renders official Magnificat branding (and never Magnificate) across transactional email templates", () => {
+    const invite = buildInvitationEmailTemplate({
+      recipientName: "Asha",
+      roleLabel: "Club Member",
+      clubName: "Christ Music Society",
+      acceptUrl: "https://example.org/invite?token=abc",
+      expiresAtIso: "2026-12-01T12:00:00+05:30",
+    });
+    const update = buildEventUpdateEmailTemplate({
+      eventTitle: "Starlight Choir",
+      subject: "Magnificat Rehearsal Update",
+      message: "Rehearsal starts at 5 PM.",
+      startsAtIso: "2026-12-01T17:00:00+05:30",
+    });
+
+    for (const rendered of [invite, update]) {
+      expect(rendered.subject).toContain("Magnificat");
+      expect(rendered.html).toContain("Magnificat");
+      expect(rendered.text).toContain("Magnificat");
+      expect(rendered.subject).not.toContain("Magnificate");
+      expect(rendered.html).not.toContain("Magnificate");
+      expect(rendered.text).not.toContain("Magnificate");
+    }
   });
 });

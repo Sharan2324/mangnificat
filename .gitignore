@@ -4,21 +4,31 @@ node_modules/
 # Next.js build & cache
 .next/
 .next-e2e/
+.next-*/
 out/
 next-env.d.ts
 tsconfig.tsbuildinfo
 
-# Environment secrets
+# Environment secrets & local credentials (never commit any .env variant; keep only .env.example)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+.oci/
+*.pem
+*.key
+*.p12
+*.pfx
 
 # Generated Prisma Client
 src/generated/prisma/
 
-# Local media uploads & dev database state (never commit user uploads or local DB files)
+# Local media uploads, test upload sandboxes & dev database state (never commit user uploads or local DB files)
 storage/uploads/*
 !storage/uploads/.gitkeep
+storage/test-uploads/
+storage/test-unit-uploads/
+storage/e2e-uploads/
+storage/tmp/
 .prisma-dev/
 
 # Testing & coverage

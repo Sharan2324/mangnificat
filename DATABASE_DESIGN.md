@@ -1,4 +1,4 @@
-# Magnificate — Database Design
+# Magnificat — Database Design
 
 **Database Engine:** PostgreSQL  
 **ORM:** Prisma `7.10.1` (`prisma/schema.prisma`)  

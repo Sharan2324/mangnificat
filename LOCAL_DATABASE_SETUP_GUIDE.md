@@ -1,6 +1,6 @@
-# Magnificate — Local Database Setup Guide (Windows)
+# Magnificat — Local Database Setup Guide (Windows)
 
-This guide summarizes the exact database architecture found in the Magnificate repository and provides step-by-step Windows setup instructions **without requiring system-wide PostgreSQL installation** (Option A, built-in), as well as instructions if you prefer a standard Windows PostgreSQL installation (Option B).
+This guide summarizes the exact database architecture found in the Magnificat repository and provides step-by-step Windows setup instructions **without requiring system-wide PostgreSQL installation** (Option A, built-in), as well as instructions if you prefer a standard Windows PostgreSQL installation (Option B).
 
 ---
 
@@ -59,7 +59,7 @@ Because `npm run dev` does not spawn `@prisma/dev` automatically, running `npm r
 
 ## 4. Option A (Recommended on Windows): Zero-Install Local PostgreSQL via `@prisma/dev`
 
-You **do not need to install PostgreSQL** on your laptop to run Magnificate locally—`@prisma/dev` is already installed in `devDependencies` ([package.json](file:///c:/Users/Sharan%20Biju/Documents/doc/MCA/mmm/MAGNIFICATE/package.json)) and managed by [scripts/dev-db.ts](file:///c:/Users/Sharan%20Biju/Documents/doc/MCA/mmm/MAGNIFICATE/scripts/dev-db.ts).
+You **do not need to install PostgreSQL** on your laptop to run Magnificat locally—`@prisma/dev` is already installed in `devDependencies` ([package.json](file:///c:/Users/Sharan%20Biju/Documents/doc/MCA/mmm/MAGNIFICATE/package.json)) and managed by [scripts/dev-db.ts](file:///c:/Users/Sharan%20Biju/Documents/doc/MCA/mmm/MAGNIFICATE/scripts/dev-db.ts).
 
 1. **Verify `.env` configuration (keep secrets private):**
    Ensure `.env` exists (copied from `.env.example`) with:

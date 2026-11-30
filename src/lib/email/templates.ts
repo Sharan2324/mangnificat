@@ -39,8 +39,8 @@ export function buildInvitationEmailTemplate(input: {
   const greetingName = input.recipientName?.trim() || "there";
   const expiresIst = formatIstDateTime(input.expiresAtIso);
   const clubContext = input.clubName?.trim()
-    ? `${input.clubName.trim()} (Magnificate Christmas 2026)`
-    : "Magnificate — Christmas 2026";
+    ? `${input.clubName.trim()} (Magnificat Christmas 2026)`
+    : "Magnificat — Christmas 2026";
   const subject = `You're invited to join ${clubContext}`;
 
   const safeGreeting = escapeHtml(greetingName);
@@ -63,7 +63,7 @@ export function buildInvitationEmailTemplate(input: {
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
             <tr>
               <td style="background-color:#0f172a;padding:24px 28px;color:#ffffff;">
-                <p style="margin:0;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#cbd5e1;">Magnificate · December 1–12, 2026</p>
+                <p style="margin:0;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#cbd5e1;">Magnificat · December 1–12, 2026</p>
                 <h1 style="margin:8px 0 0;font-size:22px;line-height:1.3;color:#ffffff;">Account Invitation</h1>
               </td>
             </tr>
@@ -100,7 +100,7 @@ export function buildInvitationEmailTemplate(input: {
 </html>`;
 
   const text = [
-    `Magnificate — Christmas 2026 (December 1-12, 2026)`,
+    `Magnificat — Christmas 2026 (December 1-12, 2026)`,
     ``,
     `Hello ${greetingName},`,
     ``,
@@ -154,7 +154,7 @@ export function buildEventUpdateEmailTemplate(input: {
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
             <tr>
               <td style="background-color:#0f172a;padding:24px 28px;color:#ffffff;">
-                <p style="margin:0;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#cbd5e1;">Magnificate 2026 · Event Update</p>
+                <p style="margin:0;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#cbd5e1;">Magnificat 2026 · Event Update</p>
                 <h1 style="margin:8px 0 0;font-size:21px;line-height:1.3;color:#ffffff;">${safeTitle}</h1>
               </td>
             </tr>
@@ -191,7 +191,7 @@ export function buildEventUpdateEmailTemplate(input: {
 </html>`;
 
   const textLines = [
-    `Magnificate 2026 — Event Update: ${input.eventTitle}`,
+    `Magnificat 2026 — Event Update: ${input.eventTitle}`,
     ``,
     `Hello ${greetingName},`,
     ``,

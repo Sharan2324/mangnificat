@@ -1,4 +1,4 @@
-# Magnificate — Developer Setup Guide
+# Magnificat — Developer Setup Guide
 
 ## 1. Prerequisites
 

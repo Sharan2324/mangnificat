@@ -134,7 +134,7 @@ export function AdminDashboardClient({
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Admin Dashboard</h1>
           <p className="mt-1 text-sm text-slate-700">
-            Live database metrics and operations hub for Magnificate (December 1–12, 2026).
+            Live database metrics and operations hub for Magnificat (December 1–12, 2026).
           </p>
         </div>
         <button

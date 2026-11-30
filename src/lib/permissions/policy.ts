@@ -284,6 +284,28 @@ export function requireOrganizingClubMember(
 }
 
 /**
+ * Shared authorization policy for the club-members-only Community & Gallery sections.
+ * Grants access strictly to active organizing-club members or active administrators.
+ */
+export function canAccessClubCommunityAndGallery(
+  user: AuthUserContext | null | undefined
+): boolean {
+  if (!user || user.status !== "ACTIVE") return false;
+  if (hasRole(user, "ADMIN")) return true;
+  return Boolean(getOrganizingClubMembership(user));
+}
+
+export function requireClubCommunityAndGalleryAccess(
+  user: AuthUserContext | null | undefined,
+  message = "Active organizing club membership or administrator access is required"
+): AuthUserContext {
+  if (!user || !canAccessClubCommunityAndGallery(user)) {
+    throw new ForbiddenError(message);
+  }
+  return user;
+}
+
+/**
  * Enforces strict club-member assigned-event scoping inside /api/club/*,
  * requiring both active organizing-club membership AND explicit assignment/tier capability.
  */

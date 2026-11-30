@@ -6,11 +6,13 @@ import {
 } from "@/lib/permissions/catalog";
 import {
   type AuthUserContext,
+  canAccessClubCommunityAndGallery,
   canAccessEvent,
   canAccessUserResource,
   canManageAssignedEvent,
   hasPermission,
   hasRole,
+  requireClubCommunityAndGalleryAccess,
   requirePermission,
   requireRole,
   resolveEffectivePermissions,
@@ -167,5 +169,66 @@ describe("Authorization and Permission Policy", () => {
     const studentA = makeUser({ id: "student-a" });
     expect(canAccessUserResource(studentA, "student-a", PERMISSIONS.USERS_READ)).toBe(true);
     expect(canAccessUserResource(studentA, "student-b", PERMISSIONS.USERS_READ)).toBe(false);
+  });
+
+  it("enforces club-members-only access policy identically across Community and Gallery", () => {
+    const admin = makeUser({
+      id: "admin-comm",
+      roles: ["ADMIN"],
+      permissions: new Set(DEFAULT_ROLE_PERMISSIONS.ADMIN),
+    });
+    const orgMember = makeUser({
+      id: "member-org",
+      roles: ["CLUB_MEMBER"],
+      permissions: new Set(DEFAULT_ROLE_PERMISSIONS.CLUB_MEMBER),
+      clubMemberships: [
+        {
+          clubId: "org-club",
+          clubIsActive: true,
+          isOrganizingClub: true,
+          memberType: "ORGANIZING_TEAM",
+          isActive: true,
+          responsibilities: [],
+        },
+      ],
+    });
+    const otherClubMember = makeUser({
+      id: "member-other",
+      roles: ["CLUB_MEMBER"],
+      permissions: new Set(DEFAULT_ROLE_PERMISSIONS.CLUB_MEMBER),
+      clubMemberships: [
+        {
+          clubId: "other-club",
+          clubIsActive: true,
+          isOrganizingClub: false,
+          memberType: "REPRESENTATIVE",
+          isActive: true,
+          responsibilities: [],
+        },
+      ],
+    });
+    const unclubbedMember = makeUser({
+      id: "member-none",
+      roles: ["CLUB_MEMBER"],
+      permissions: new Set(DEFAULT_ROLE_PERMISSIONS.CLUB_MEMBER),
+      clubMemberships: [],
+    });
+    const student = makeUser({ id: "student-comm", roles: ["STUDENT"] });
+    const suspendedMember = makeUser({
+      ...orgMember,
+      id: "member-susp",
+      status: "SUSPENDED",
+    });
+
+    expect(canAccessClubCommunityAndGallery(null)).toBe(false);
+    expect(canAccessClubCommunityAndGallery(student)).toBe(false);
+    expect(canAccessClubCommunityAndGallery(unclubbedMember)).toBe(false);
+    expect(canAccessClubCommunityAndGallery(otherClubMember)).toBe(false);
+    expect(canAccessClubCommunityAndGallery(suspendedMember)).toBe(false);
+    expect(canAccessClubCommunityAndGallery(orgMember)).toBe(true);
+    expect(canAccessClubCommunityAndGallery(admin)).toBe(true);
+
+    expect(() => requireClubCommunityAndGalleryAccess(student)).toThrow(ForbiddenError);
+    expect(() => requireClubCommunityAndGalleryAccess(orgMember)).not.toThrow();
   });
 });

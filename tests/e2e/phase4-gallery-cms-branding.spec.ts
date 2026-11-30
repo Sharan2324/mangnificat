@@ -136,8 +136,9 @@ async function assertHeaderCmsBrand(
   expectedHref: string
 ) {
   const header = page.locator("header");
-  await expect(header).toContainText("Magnificate 2026");
+  await expect(header).toContainText("Magnificat 2026");
   await expect(header).toContainText("Christmas Festival");
+  await expect(header).not.toContainText("Magnificate");
 
   const cmsImg = header.locator('img[src="/branding/cms-logo-animated.svg"]');
   await expect(cmsImg).toBeVisible();
@@ -188,6 +189,7 @@ test.describe("Phase 4 Christmas Tree Gallery, Lightbox & Global CMS Branding", 
     const bulkCat = `tree-${unique}`;
 
     let eventSlug = "";
+    let bannerAssetId = "";
     let publicAssetIds: string[] = [];
     let primaryAssetId = "";
     let privateAssetId = "";
@@ -322,6 +324,21 @@ test.describe("Phase 4 Christmas Tree Gallery, Lightbox & Global CMS Branding", 
       expect(privMediaRes.status()).toBe(201);
       privateAssetId = (await privMediaRes.json()).data.asset.id as string;
 
+      const bannerRes = await adminCtx.request.post("/api/media", {
+        headers: { "X-Requested-With": "fetch" },
+        multipart: {
+          file: {
+            name: `event-banner-${unique}.png`,
+            mimeType: "image/png",
+            buffer: createFestivePng(480, 320, [84, 24, 47], [214, 180, 119]),
+          },
+          altText: `Public gala stage banner ${unique}`,
+          isPublic: "true",
+        },
+      });
+      expect(bannerRes.status()).toBe(201);
+      bannerAssetId = (await bannerRes.json()).data.asset.id as string;
+
       eventSlug = `cms-choir-${unique}`.toLowerCase();
       const evRes = await adminCtx.request.post("/api/admin/events", {
         headers: { "X-Requested-With": "fetch" },
@@ -333,7 +350,7 @@ test.describe("Phase 4 Christmas Tree Gallery, Lightbox & Global CMS Branding", 
           endsAt: "2026-12-12T14:00:00+05:30",
           publicationStatus: "PUBLISHED",
           visibility: "PUBLIC",
-          bannerMediaId: primaryAssetId,
+          bannerMediaId: bannerAssetId,
           clubId,
         },
       });
@@ -386,41 +403,54 @@ test.describe("Phase 4 Christmas Tree Gallery, Lightbox & Global CMS Branding", 
       await adminCtx.close();
     }
 
-    // 2. Verify Club Member Portal header CMS logo links to /member
-    const memberCtx = await browser.newContext({
-      baseURL,
-      viewport: { width: 1280, height: 800 },
-    });
-    const memberPage = await memberCtx.newPage();
-    try {
-      expect(
-        (
-          await memberCtx.request.post("/api/auth/login", {
-            headers: { "X-Requested-With": "fetch" },
-            data: { email: memberEmail, password: "MemberPass2026!" },
-          })
-        ).status()
-      ).toBe(200);
-      await memberPage.goto("/member");
-      await assertHeaderCmsBrand(memberPage, "/member");
-      if (!isMobile) {
-        await bufferScreenshot(
-          pendingScreenshots,
-          "06-club-member-dashboard-header.png",
-          memberPage
-        );
-      }
-      await memberPage.close();
-    } finally {
-      await memberCtx.close();
-    }
-
-    // 3. Unauthenticated visitor checks: SVG asset integrity, header across public sections, 0/1/4/15+ gallery & lightbox
+    // 2. Unauthenticated visitor checks: SVG asset integrity, header across public sections, and strict /gallery + direct image blocking
     const guestCtx = await browser.newContext({
       baseURL,
       viewport: isMobile ? { width: 412, height: 915 } : { width: 1280, height: 800 },
     });
-    const page = await guestCtx.newPage();
+    const guestPage = await guestCtx.newPage();
+    try {
+      const svgRes = await guestCtx.request.get("/branding/cms-logo-animated.svg");
+      expect(svgRes.status()).toBe(200);
+      const svgBody = await svgRes.text();
+      expect(svgBody).toContain("@keyframes cms-violin");
+      expect(svgBody).toContain("@keyframes cms-bar");
+      expect(svgBody).toContain("prefers-reduced-motion:reduce");
+
+      for (const route of [
+        "/",
+        "/events",
+        `/events/${eventSlug}`,
+        "/schedule",
+        "/announcements",
+        "/invite",
+      ]) {
+        await guestPage.goto(route);
+        await assertHeaderCmsBrand(guestPage, "/");
+        if (route === "/" && !isMobile) {
+          await bufferScreenshot(
+            pendingScreenshots,
+            "01-public-homepage-cms-header.png",
+            guestPage
+          );
+        }
+      }
+
+      await guestPage.goto("/gallery");
+      await expect(guestPage).toHaveURL(/\/login\?next=(?:%2F|\/)gallery/);
+      expect((await guestCtx.request.get("/api/gallery")).status()).toBe(401);
+      expect((await guestCtx.request.get(`/api/media/${primaryAssetId}`)).status()).toBe(403);
+      await guestPage.close();
+    } finally {
+      await guestCtx.close();
+    }
+
+    // 3. Authenticated Club Member Portal checks + 0/1/4/15+ gallery tree, lightbox & reduced-motion
+    const memberCtx = await browser.newContext({
+      baseURL,
+      viewport: isMobile ? { width: 412, height: 915 } : { width: 1280, height: 800 },
+    });
+    const page = await memberCtx.newPage();
     const pageErrors: string[] = [];
     const nextImageWarnings: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
@@ -431,32 +461,22 @@ test.describe("Phase 4 Christmas Tree Gallery, Lightbox & Global CMS Branding", 
     });
 
     try {
-      // Raw SVG unchanged & preserves animation + reduced-motion rules
-      const svgRes = await guestCtx.request.get("/branding/cms-logo-animated.svg");
-      expect(svgRes.status()).toBe(200);
-      const svgBody = await svgRes.text();
-      expect(svgBody).toContain("@keyframes cms-violin");
-      expect(svgBody).toContain("@keyframes cms-bar");
-      expect(svgBody).toContain("prefers-reduced-motion:reduce");
-
-      // Public sections all display CMS header crest pointing to /
-      for (const route of [
-        "/",
-        "/events",
-        `/events/${eventSlug}`,
-        "/schedule",
-        "/announcements",
-        "/invite",
-      ]) {
-        await page.goto(route);
-        await assertHeaderCmsBrand(page, "/");
-        if (route === "/" && !isMobile) {
-          await bufferScreenshot(
-            pendingScreenshots,
-            "01-public-homepage-cms-header.png",
-            page
-          );
-        }
+      expect(
+        (
+          await memberCtx.request.post("/api/auth/login", {
+            headers: { "X-Requested-With": "fetch" },
+            data: { email: memberEmail, password: "MemberPass2026!" },
+          })
+        ).status()
+      ).toBe(200);
+      await page.goto("/member");
+      await assertHeaderCmsBrand(page, "/member");
+      if (!isMobile) {
+        await bufferScreenshot(
+          pendingScreenshots,
+          "06-club-member-dashboard-header.png",
+          page
+        );
       }
 
       // Case A: Zero photographs (empty category filter) — also warms /gallery bundle in dev
@@ -484,7 +504,7 @@ test.describe("Phase 4 Christmas Tree Gallery, Lightbox & Global CMS Branding", 
         );
         await expect(loader).toBeHidden();
         await expect(
-          page.getByRole("heading", { name: "Magnificate Public Photo Gallery" })
+          page.getByRole("heading", { name: "Magnificat Club Photo Gallery" })
         ).toBeVisible();
       }
 
@@ -635,12 +655,13 @@ test.describe("Phase 4 Christmas Tree Gallery, Lightbox & Global CMS Branding", 
       await assertCleanA11y(page, pageErrors);
 
       expect(
-        (await guestCtx.request.get(`/api/media/${privateAssetId}`)).status()
+        (await memberCtx.request.get(`/api/media/${privateAssetId}`)).status()
       ).toBe(403);
       expect(nextImageWarnings).toEqual([]);
       flushScreenshots(pendingScreenshots);
     } finally {
-      await guestCtx.close();
+      await page.close();
+      await memberCtx.close();
     }
   });
 });

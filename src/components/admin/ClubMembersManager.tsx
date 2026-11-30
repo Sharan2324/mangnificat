@@ -255,7 +255,7 @@ export function ClubMembersManager({
           Organizing Club & Member Responsibilities
         </h1>
         <p className="mt-1 text-sm text-slate-700">
-          Manage the single Magnificate Organizing Club, assign representatives and volunteers, and grant scoped responsibilities.
+          Manage the single Magnificat Organizing Club, assign representatives and volunteers, and grant scoped responsibilities.
         </p>
       </div>
 

@@ -136,7 +136,7 @@ export async function createClub(input: {
   const data = createClubSchema.parse(input.payload);
   if (!data.isOrganizingClub) {
     throw new BadRequestError(
-      "Magnificate has a single organizing club; non-organizing independent clubs cannot be created"
+      "Magnificat has a single organizing club; non-organizing independent clubs cannot be created"
     );
   }
   if (!data.isActive) {

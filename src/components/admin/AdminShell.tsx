@@ -38,6 +38,8 @@ const ADMIN_NAV_GROUPS = [
     group: "Moderation & Content",
     items: [
       { href: "/admin/letters", label: "Unsent Letters" },
+      { href: "/admin/community", label: "Community Moderation" },
+      { href: "/admin/tree-wishes", label: "Christmas Tree Wishes" },
       { href: "/admin/gallery", label: "Gallery" },
       { href: "/admin/memories", label: "Memories" },
       { href: "/admin/announcements", label: "Announcements" },
@@ -135,7 +137,7 @@ export function AdminShell({
 
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
-              Magnificate 2026 Admin Portal
+              Magnificat 2026 Admin Portal
             </p>
             <p className="text-sm text-slate-700">
               Signed in as <strong className="text-slate-900">{userName}</strong> ({userEmail})

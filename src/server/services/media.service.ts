@@ -4,7 +4,9 @@ import { ForbiddenError, NotFoundError } from "@/lib/errors/app-error";
 import { PERMISSIONS } from "@/lib/permissions/catalog";
 import {
   type AuthUserContext,
+  canAccessClubCommunityAndGallery,
   hasPermission,
+  hasRole,
   requirePermission,
 } from "@/lib/permissions/policy";
 import { getMediaStorageProvider } from "@/lib/storage";
@@ -87,25 +89,83 @@ export async function readMediaAssetContent(input: {
   const prisma = getPrisma();
   const asset = await prisma.mediaAsset.findUnique({
     where: { id: input.mediaId },
+    include: {
+      galleryItems: {
+        select: { id: true, moderationStatus: true, submittedById: true },
+      },
+      memoryItems: {
+        select: { id: true, moderationStatus: true, authorId: true },
+      },
+      events: {
+        select: {
+          id: true,
+          publicationStatus: true,
+          visibility: true,
+        },
+      },
+    },
   });
 
   if (!asset || asset.deletedAt) {
     throw new NotFoundError("Media asset not found");
   }
 
-  if (!asset.isPublic) {
+  const isGalleryLinked = asset.galleryItems.length > 0;
+  const isMemoryLinked = asset.memoryItems.length > 0;
+  const hasPublishedPublicEventBanner = asset.events.some(
+    (ev) => ev.publicationStatus === "PUBLISHED" && ev.visibility === "PUBLIC"
+  );
+
+  // Gallery and Memory media must NEVER be exposed publicly via /api/media/[id],
+  // even if the underlying asset has isPublic: true. Only dedicated published
+  // PUBLIC event banners are anonymously readable.
+  const isPubliclyServableEventBanner =
+    asset.isPublic &&
+    !isGalleryLinked &&
+    !isMemoryLinked &&
+    hasPublishedPublicEventBanner;
+
+  if (!isPubliclyServableEventBanner) {
     if (!input.actor) {
       throw new ForbiddenError("Authentication required to access this asset");
     }
+
     const isOwner = asset.uploadedById === input.actor.id;
-    const isGlobalReader = hasPermission(input.actor, PERMISSIONS.MEDIA_READ_ALL);
-    if (!isOwner && !isGlobalReader) {
+    const isAdminOrGlobalReader =
+      hasRole(input.actor, "ADMIN") ||
+      hasPermission(input.actor, PERMISSIONS.MEDIA_READ_ALL);
+
+    let isAuthorizedClubMediaReader = false;
+    if (!isOwner && !isAdminOrGlobalReader && canAccessClubCommunityAndGallery(input.actor)) {
+      const canReadApprovedGallery =
+        isGalleryLinked &&
+        asset.galleryItems.some(
+          (g) => g.moderationStatus === "APPROVED" || g.submittedById === input.actor!.id
+        );
+      const canReadApprovedMemory =
+        isMemoryLinked &&
+        asset.memoryItems.some(
+          (m) => m.moderationStatus === "APPROVED" || m.authorId === input.actor!.id
+        );
+      const canReadClubEventBanner = asset.events.some(
+        (ev) => ev.publicationStatus === "PUBLISHED" && ev.visibility === "CLUB_ONLY"
+      );
+
+      isAuthorizedClubMediaReader =
+        canReadApprovedGallery || canReadApprovedMemory || canReadClubEventBanner;
+    }
+
+    if (!isOwner && !isAdminOrGlobalReader && !isAuthorizedClubMediaReader) {
       throw new ForbiddenError("You do not have permission to access this asset");
     }
   }
 
   const buffer = await getMediaStorageProvider().read(asset.storageKey);
-  return { asset, buffer };
+  return {
+    asset,
+    buffer,
+    isPubliclyCacheable: isPubliclyServableEventBanner,
+  };
 }
 
 export async function listMediaAssetsAdmin(actor: AuthUserContext) {

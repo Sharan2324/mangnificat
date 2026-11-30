@@ -122,7 +122,7 @@ describe("Resend Transactional Email Integration", () => {
       error: null,
     });
     process.env.RESEND_API_KEY = "re_test_mock_key_12345";
-    process.env.EMAIL_FROM = "Magnificate <no-reply@magnificate.test>";
+    process.env.EMAIL_FROM = "Magnificat <no-reply@magnificate.test>";
     process.env.ENABLE_TEST_ENDPOINTS = "true";
     resetEnvCacheForTesting();
   });

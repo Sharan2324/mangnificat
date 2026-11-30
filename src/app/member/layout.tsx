@@ -40,7 +40,7 @@ export default async function MemberLayout({
     <MemberShell
       userName={auth.user.name}
       userEmail={auth.user.email}
-      clubName={membership.clubName ?? "Magnificate Organizing Club"}
+      clubName={membership.clubName ?? "Magnificat Organizing Club"}
       memberType={membership.memberType}
       memberTitle={membership.title}
     >

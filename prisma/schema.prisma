@@ -144,6 +144,33 @@ enum EmailDeliveryStatus {
   RETRIED
 }
 
+enum CommunityReportStatus {
+  PENDING
+  DISMISSED
+}
+
+enum OrnamentType {
+  CLASSIC_BAUBLE
+  HEART
+  GIFT
+  STAR
+  BOW
+  SNOWFLAKE
+  BELL
+  CANDY_CANE
+  PINECONE
+  MUG
+  ROCKING_HORSE
+  CMS_LOGO
+  CHOIR_WINDOW
+  MAGNIFICAT
+}
+
+enum TreeWishModerationStatus {
+  PUBLISHED
+  HIDDEN_BY_MODERATOR
+}
+
 // ============================================================================
 // Identity, Authentication & Invitations
 // ============================================================================
@@ -203,6 +230,12 @@ model User {
   updatedSettings           PlatformSetting[]              @relation("PlatformSettingUpdatedBy")
   auditLogs                 AuditLog[]                     @relation("AuditLogActor")
   emailDeliveriesTriggered  EmailDeliveryLog[]             @relation("EmailTriggeredBy")
+  communityPosts            CommunityPost[]                @relation("CommunityPostAuthor")
+  communityPostLikes        CommunityPostLike[]            @relation("CommunityPostLikeUser")
+  communityPostReports      CommunityPostReport[]          @relation("CommunityPostReportReporter")
+  reviewedCommunityReports  CommunityPostReport[]          @relation("CommunityPostReportReviewer")
+  treeWish                  TreeWish?                      @relation("TreeWishAuthor")
+  moderatedTreeWishes       TreeWish[]                     @relation("TreeWishModeratedBy")
 
   @@index([status])
   @@index([createdAt])
@@ -980,4 +1013,96 @@ model EmailDeliveryLog {
   @@index([invitationId])
   @@index([eventId, batchKey])
   @@index([recipientEmail])
+}
+
+// ============================================================================
+// Club Members Only Community Board (Posts, Likes & Moderation Reports)
+// ============================================================================
+
+model CommunityPost {
+  id        String   @id @default(uuid()) @db.Uuid
+  authorId  String   @db.Uuid
+  title     String?
+  body      String
+  tag       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  author  User                  @relation("CommunityPostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  likes   CommunityPostLike[]
+  reports CommunityPostReport[]
+
+  @@index([createdAt])
+  @@index([authorId, createdAt])
+}
+
+model CommunityPostLike {
+  id        String   @id @default(uuid()) @db.Uuid
+  postId    String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User          @relation("CommunityPostLikeUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([userId])
+}
+
+model CommunityPostReport {
+  id              String                @id @default(uuid()) @db.Uuid
+  postId          String                @db.Uuid
+  reporterId      String                @db.Uuid
+  reason          String
+  status          CommunityReportStatus @default(PENDING)
+  reviewedById    String?               @db.Uuid
+  reviewedAt      DateTime?
+  resolutionNotes String?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  post       CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reporter   User          @relation("CommunityPostReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reviewedBy User?         @relation("CommunityPostReportReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@unique([postId, reporterId])
+  @@index([status, createdAt])
+  @@index([postId, status])
+}
+
+// ============================================================================
+// Christmas Tree Wishes (Magnificat 2026)
+// ============================================================================
+
+/// Singleton capacity-lock row. Created once; never deleted.
+model TreeConfiguration {
+  id        String    @id @default("singleton")
+  wishCount Int       @default(0)
+  lockedAt  DateTime?
+  updatedAt DateTime  @updatedAt
+}
+
+model TreeWish {
+  id               String                   @id @default(uuid()) @db.Uuid
+  /// One wish per user, permanent — cannot be changed or removed by the user.
+  authorId         String                   @unique @db.Uuid
+  /// Permanent slot on the tree (1–150). Assigned at submission; never reassigned.
+  slotIndex        Int                      @unique
+  ornamentType     OrnamentType
+  /// Validated 1–500 characters.
+  message          String
+  /// null means display TREE_WISH_DEFAULT_DISPLAY_NAME ("Anonymous CMS Member") in public DTOs.
+  displayName      String?
+  moderationStatus TreeWishModerationStatus @default(PUBLISHED)
+  moderatedById    String?                  @db.Uuid
+  moderatedAt      DateTime?
+  moderationReason String?
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+
+  author      User  @relation("TreeWishAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  moderatedBy User? @relation("TreeWishModeratedBy", fields: [moderatedById], references: [id], onDelete: SetNull)
+
+  @@index([moderationStatus])
+  @@index([slotIndex])
 }

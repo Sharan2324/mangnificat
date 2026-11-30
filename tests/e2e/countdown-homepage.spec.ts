@@ -31,7 +31,7 @@ async function updateFestivalSetting(
       key: "event.festival_dates",
       category: "general",
       isPublic: true,
-      description: "Official Magnificate Christmas 2026 event dates",
+      description: "Official Magnificat Christmas 2026 event dates",
       value,
     },
   });

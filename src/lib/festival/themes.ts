@@ -290,7 +290,7 @@ export const INTERACTIVE_CHRISTMAS_OBJECTS: readonly InteractiveStoryObject[] = 
     label: "Ornaments",
     tagline: "12 Painted Chapter Keepsakes",
     storyNote:
-      "Discover the twelve distinct color palettes and hand-crafted visual motifs paired with Magnificate's twelve festival chapters.",
+      "Discover the twelve distinct color palettes and hand-crafted visual motifs paired with Magnificat's twelve festival chapters.",
     href: "/events",
     ctaLabel: "View All Chapters",
     santaPose: "lantern-wave",

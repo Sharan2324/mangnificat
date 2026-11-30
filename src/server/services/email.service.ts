@@ -101,7 +101,7 @@ function validateSenderAddress(from: string): { address: string; domain: string 
   const atIndex = address.lastIndexOf("@");
   if (atIndex <= 0 || atIndex === address.length - 1) {
     throw new BadRequestError(
-      "EMAIL_FROM must contain a valid sender email address (e.g. Magnificate <noreply@yourdomain.edu>)."
+      "EMAIL_FROM must contain a valid sender email address (e.g. Magnificat <noreply@yourdomain.edu>)."
     );
   }
   const domain = address.slice(atIndex + 1);
@@ -841,7 +841,7 @@ export async function sendAdminTestEmail(input: {
     rendered = buildInvitationEmailTemplate({
       recipientName: input.actor.name,
       roleLabel: "Club Member (Test Preview)",
-      clubName: "Magnificate Organizing Club",
+      clubName: "Magnificat Organizing Club",
       acceptUrl,
       expiresAtIso: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
     });
@@ -860,7 +860,7 @@ export async function sendAdminTestEmail(input: {
           },
         })
       : null;
-    const title = event?.title ?? "Magnificate Christmas 2026 Test Event";
+    const title = event?.title ?? "Magnificat Christmas 2026 Test Event";
     const startsAtIso = (event?.startsAt ?? new Date("2026-12-01T10:00:00+05:30")).toISOString();
     const endsAtIso = (event?.endsAt ?? new Date("2026-12-01T12:00:00+05:30")).toISOString();
     const eventUrl =
@@ -872,7 +872,7 @@ export async function sendAdminTestEmail(input: {
       eventTitle: title,
       subject: `[Test] Update: ${title}`,
       message:
-        "This is a single-recipient Resend configuration test from the Magnificate Admin Portal. No member list was emailed.",
+        "This is a single-recipient Resend configuration test from the Magnificat Admin Portal. No member list was emailed.",
       startsAtIso,
       endsAtIso,
       venue: event?.venue ?? "Main Auditorium",

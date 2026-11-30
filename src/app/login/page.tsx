@@ -26,7 +26,7 @@ export default async function LoginPage({
   return (
     <div className="mx-auto max-w-md space-y-4">
       <h1 id="login-heading" className="text-2xl font-bold text-slate-900">
-        Sign in to Magnificate
+        Sign in to Magnificat
       </h1>
       <p className="text-sm text-slate-700">
         Public festival browsing requires no sign-in. Portal login is restricted

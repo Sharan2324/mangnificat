@@ -373,7 +373,7 @@ export function EventsManager({
       <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
         <h1 className="text-2xl font-bold text-slate-900">Event Management</h1>
         <p className="mt-1 text-sm text-slate-700">
-          Create and manage Magnificate events, per-event visibility rules, banners, capacities, and coordinator assignments.
+          Create and manage Magnificat events, per-event visibility rules, banners, capacities, and coordinator assignments.
         </p>
       </div>
 

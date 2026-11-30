@@ -411,3 +411,287 @@ export function getCountdownSnapshot(
     endDateIst: config.endDate,
   };
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FINAL-DAY COUNTDOWN  (Phase 1 — Christmas Tree feature)
+// Dec 12, 2026 is the single-day grand finale of Magnificat 2026.
+// This is a SEPARATE state machine from the Dec 1 opening-day countdown above.
+// Do NOT merge or conflate the two systems.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const FINAL_DAY_DATE_IST = "2026-12-12" as const;
+
+/** Provisional time shown when no explicit admin override is set.
+ *  Matches the event poster: "11:00 AM onwards". */
+export const PROVISIONAL_FINAL_DAY_TIME_IST = "11:00" as const;
+export const PROVISIONAL_FINAL_DAY_AT_ISO =
+  "2026-12-12T11:00:00.000+05:30" as const;
+
+/** Dec 12 00:00:00 IST — start of the final-day window (inclusive) */
+export const FINAL_DAY_WINDOW_START_ISO =
+  "2026-12-12T00:00:00.000+05:30" as const;
+
+/** Dec 13 00:00:00 IST — end boundary (exclusive, i.e. the last moment of Dec 12) */
+export const FINAL_DAY_WINDOW_END_ISO =
+  "2026-12-13T00:00:00.000+05:30" as const;
+
+export type FinalDayPhase =
+  | "BEFORE_FINAL_DAY"
+  | "FINAL_DAY_COUNTDOWN"
+  | "FINAL_DAY_LIVE"
+  | "ENDED"
+  | "UNAVAILABLE";
+
+export type FinalDayConfigStatus =
+  | "CONFIRMED"
+  | "PROVISIONAL"
+  | "INVALID"
+  | "MISSING";
+
+export interface FinalDayCountdownConfig {
+  /** Explicit ISO timestamp from DB or env, or null if provisional. */
+  finalDayAtIso: string | null;
+  /** Human-readable time portion for display (e.g. "11:00"), provisional only. */
+  finalDayTimeIst: string | null;
+  /** true when no explicit override is set and the provisional default is used. */
+  isProvisional: boolean;
+  /** The timestamp that will actually be used for phase boundary calculations. */
+  resolvedTargetIso: string;
+  configStatus: FinalDayConfigStatus;
+}
+
+export interface FinalDayCountdownSnapshot {
+  phase: FinalDayPhase;
+  /** ISO string of the configured final-day start time, or null for UNAVAILABLE. */
+  targetIso: string | null;
+  /** true when the provisional default (11:00 IST) is active, not an admin override. */
+  isFinalDayProvisional: boolean;
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+  serverNowMs: number;
+  /** Always "2026-12-12" — the fixed date of the grand finale. */
+  finalDayDateIst: typeof FINAL_DAY_DATE_IST;
+  configStatus: FinalDayConfigStatus;
+}
+
+/**
+ * Resolves the authoritative final-day config from DB setting JSON or env override.
+ *
+ * Priority:
+ *   1. `dbSettingValue.finalDayAtIso`  — explicit ISO with offset from PlatformSetting
+ *   2. `envFinalDayAtIso`              — MAGNIFICATE_FINAL_DAY_AT env variable
+ *   3. PROVISIONAL_FINAL_DAY_AT_ISO    — poster default: 2026-12-12T11:00:00+05:30
+ *
+ * Validation rules:
+ *   - Must be a valid ISO string with explicit tz offset.
+ *   - Must fall within [FINAL_DAY_WINDOW_START_ISO, FINAL_DAY_WINDOW_END_ISO).
+ *   - If explicit but invalid → configStatus: "INVALID" → callers render UNAVAILABLE.
+ */
+export function resolveFinalDayConfig(options?: {
+  dbSettingValue?: unknown;
+  envFinalDayAtIso?: string | null;
+}): FinalDayCountdownConfig {
+  const windowStartMs = Date.parse(FINAL_DAY_WINDOW_START_ISO);
+  const windowEndMs = Date.parse(FINAL_DAY_WINDOW_END_ISO);
+
+  function provisional(): FinalDayCountdownConfig {
+    return {
+      finalDayAtIso: null,
+      finalDayTimeIst: PROVISIONAL_FINAL_DAY_TIME_IST,
+      isProvisional: true,
+      resolvedTargetIso: PROVISIONAL_FINAL_DAY_AT_ISO,
+      configStatus: "PROVISIONAL",
+    };
+  }
+
+  function invalid(): FinalDayCountdownConfig {
+    return {
+      finalDayAtIso: null,
+      finalDayTimeIst: null,
+      isProvisional: false,
+      resolvedTargetIso: PROVISIONAL_FINAL_DAY_AT_ISO, // safe fallback for callers
+      configStatus: "INVALID",
+    };
+  }
+
+  function validateAndResolve(
+    raw: string
+  ): FinalDayCountdownConfig | null {
+    const trimmed = raw.trim();
+    if (!trimmed) return null; // treat empty as "not set"
+    const ms = parseAuthoritativeIstTimestamp(trimmed);
+    if (ms === null) return invalid();
+    if (ms < windowStartMs || ms >= windowEndMs) {
+      return invalid();
+    }
+    const resolvedIso = new Date(ms).toISOString();
+    return {
+      finalDayAtIso: resolvedIso,
+      finalDayTimeIst: null,
+      isProvisional: false,
+      resolvedTargetIso: resolvedIso,
+      configStatus: "CONFIRMED",
+    };
+  }
+
+  // 1. Try DB setting JSON: { finalDayAtIso?: "...", finalDayTimeIst?: "HH:mm[:ss]" }
+  const rawDb = options?.dbSettingValue;
+  if (rawDb !== undefined && rawDb !== null) {
+    if (typeof rawDb !== "object" || Array.isArray(rawDb)) {
+      return invalid();
+    }
+    const val = rawDb as Record<string, unknown>;
+    if (val.finalDayAtIso !== undefined && val.finalDayAtIso !== null) {
+      if (typeof val.finalDayAtIso !== "string") {
+        return invalid();
+      }
+      const result = validateAndResolve(val.finalDayAtIso);
+      if (result !== null) return result;
+      // empty string in DB → fall through to finalDayTimeIst / env
+    }
+    if (val.finalDayTimeIst !== undefined && val.finalDayTimeIst !== null) {
+      if (typeof val.finalDayTimeIst !== "string") {
+        return invalid();
+      }
+      const timeStr = val.finalDayTimeIst.trim();
+      if (timeStr !== "") {
+        if (!TIME_OF_DAY_RE.test(timeStr)) {
+          return invalid();
+        }
+        const normalizedTime = timeStr.length === 5 ? `${timeStr}:00` : timeStr;
+        const result = validateAndResolve(
+          `${FINAL_DAY_DATE_IST}T${normalizedTime}+05:30`
+        );
+        if (result !== null) return result;
+      }
+    }
+  }
+
+  // 2. Try env variable
+  const envRaw = options?.envFinalDayAtIso?.trim();
+  if (envRaw) {
+    const result = validateAndResolve(envRaw);
+    if (result !== null) return result;
+    // non-empty but invalid → hard INVALID (do not silently fall through to provisional)
+    return invalid();
+  }
+
+  // 3. Provisional default
+  return provisional();
+}
+
+/**
+ * Computes a point-in-time snapshot for the final-day countdown.
+ *
+ * Owner-approved exact boundary semantics (all boundaries in Asia/Kolkata):
+ *   BEFORE_FINAL_DAY   : now < 2026-12-12 00:00:00 IST
+ *   FINAL_DAY_COUNTDOWN: 2026-12-12 00:00:00 IST ≤ now < finalDayStartTime
+ *   FINAL_DAY_LIVE     : finalDayStartTime ≤ now < 2026-12-13 00:00:00 IST
+ *   ENDED              : now ≥ 2026-12-13 00:00:00 IST
+ *   UNAVAILABLE        : config.configStatus === "INVALID" or config corrupt
+ */
+export function getFinalDayCountdownSnapshot(
+  now: Date,
+  config: FinalDayCountdownConfig
+): FinalDayCountdownSnapshot {
+  const nowMs = now.getTime();
+
+  const baseResult = {
+    finalDayDateIst: FINAL_DAY_DATE_IST,
+    serverNowMs: nowMs,
+    isFinalDayProvisional: config.isProvisional,
+    configStatus: config.configStatus,
+  } as const;
+
+  // Invalid config → UNAVAILABLE
+  if (config.configStatus === "INVALID") {
+    return {
+      ...baseResult,
+      phase: "UNAVAILABLE",
+      targetIso: null,
+      days: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+    };
+  }
+
+  const windowStartMs = Date.parse(FINAL_DAY_WINDOW_START_ISO); // Dec 12 00:00:00 IST
+  const windowEndMs = Date.parse(FINAL_DAY_WINDOW_END_ISO); // Dec 13 00:00:00 IST
+  const finalDayTargetMs = Date.parse(config.resolvedTargetIso);
+
+  if (
+    !Number.isFinite(nowMs) ||
+    !Number.isFinite(windowStartMs) ||
+    !Number.isFinite(windowEndMs) ||
+    !Number.isFinite(finalDayTargetMs)
+  ) {
+    return {
+      ...baseResult,
+      phase: "UNAVAILABLE",
+      targetIso: null,
+      configStatus: "INVALID",
+      days: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+    };
+  }
+
+  const targetIso = config.finalDayAtIso ?? config.resolvedTargetIso;
+
+  // BEFORE_FINAL_DAY: before Dec 12 00:00:00 IST
+  if (nowMs < windowStartMs) {
+    const breakdown = calculateRemainingBreakdown(windowStartMs - nowMs);
+    return {
+      ...baseResult,
+      phase: "BEFORE_FINAL_DAY",
+      targetIso,
+      days: breakdown.days,
+      hours: breakdown.hours,
+      minutes: breakdown.minutes,
+      seconds: breakdown.seconds,
+    };
+  }
+
+  // ENDED: at or after Dec 13 00:00:00 IST
+  if (nowMs >= windowEndMs) {
+    return {
+      ...baseResult,
+      phase: "ENDED",
+      targetIso,
+      days: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+    };
+  }
+
+  // Within Dec 12 IST window
+  if (nowMs < finalDayTargetMs) {
+    // FINAL_DAY_COUNTDOWN: Dec 12 00:00:00 IST ≤ now < configured start time
+    const breakdown = calculateRemainingBreakdown(finalDayTargetMs - nowMs);
+    return {
+      ...baseResult,
+      phase: "FINAL_DAY_COUNTDOWN",
+      targetIso,
+      days: breakdown.days,
+      hours: breakdown.hours,
+      minutes: breakdown.minutes,
+      seconds: breakdown.seconds,
+    };
+  }
+
+  // FINAL_DAY_LIVE: configured start time ≤ now < Dec 13 00:00:00 IST
+  return {
+    ...baseResult,
+    phase: "FINAL_DAY_LIVE",
+    targetIso,
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0,
+  };
+}

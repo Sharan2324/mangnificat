@@ -67,10 +67,11 @@ test.describe("Phase 3 Blocker Remediation — Security, Hydration, Skip-Link & 
     try {
       // 1. MAG-P1-DEF-008 & MAG-P2-DEF-009: Header branding + Skip-link landmark & keyboard activation
       await page.goto("/");
-      await expect(page.locator("header")).toContainText("Magnificate 2026");
+      await expect(page.locator("header")).toContainText("Magnificat 2026");
       await expect(page.locator("header")).toContainText("Christmas Festival");
       await expect(page.locator("header")).not.toContainText("Phase 1");
       await expect(page.locator("header")).not.toContainText("Magnificate Foundation");
+      await expect(page.locator("header")).not.toContainText("Magnificate");
 
       await page.keyboard.press("Tab");
       const skipLink = page.getByRole("link", { name: "Skip to main content" });

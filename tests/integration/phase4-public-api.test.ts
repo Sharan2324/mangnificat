@@ -16,6 +16,7 @@ import { getCurrentAuthContext } from "@/lib/auth/session";
 import { POST as loginPost } from "@/app/api/auth/login/route";
 import { GET as publicOverviewGet } from "@/app/api/public/overview/route";
 import { GET as publicGalleryGet } from "@/app/api/public/gallery/route";
+import { GET as galleryGet } from "@/app/api/gallery/route";
 import { GET as publicScheduleGet } from "@/app/api/public/schedule/route";
 import { GET as publicAnnouncementsGet } from "@/app/api/public/announcements/route";
 import {
@@ -276,6 +277,8 @@ describe("Phase 4 Public API & Strict Privacy Boundary Suite", () => {
     );
     expect(overviewRes.status).toBe(200);
     const overviewData = (await overviewRes.json()).data;
+    expect(overviewData.featuredGallery).toEqual([]);
+    expect(overviewData.featuredMemories).toEqual([]);
     expect(overviewData.events.map((e: { slug: string }) => e.slug)).toEqual([
       "starlight-carols",
     ]);
@@ -293,15 +296,13 @@ describe("Phase 4 Public API & Strict Privacy Boundary Suite", () => {
     expect(overviewData.countdown.days).toBeGreaterThanOrEqual(0);
     expect(overviewData.countdown.seconds).toBeGreaterThanOrEqual(0);
 
-    const galRes = await publicGalleryGet(
-      getRequest("http://127.0.0.1:3100/api/public/gallery"),
-      {}
-    );
-    expect(galRes.status).toBe(200);
-    const galItems = (await galRes.json()).data.items;
-    expect(galItems.map((i: { title: string }) => i.title)).toEqual([
-      "Approved Lanterns",
-    ]);
+    // Gallery API endpoints reject unauthenticated guests with 401
+    expect(
+      (await publicGalleryGet(getRequest("http://127.0.0.1:3100/api/public/gallery"), {})).status
+    ).toBe(401);
+    expect(
+      (await galleryGet(getRequest("http://127.0.0.1:3100/api/gallery"), {})).status
+    ).toBe(401);
 
     const schedRes = await publicScheduleGet(
       getRequest("http://127.0.0.1:3100/api/public/schedule?day=2026-12-03"),
@@ -347,6 +348,22 @@ describe("Phase 4 Public API & Strict Privacy Boundary Suite", () => {
     await expect(
       getPublicEventBySlug(memberCtx!.user, "crew-internal-rehearsal")
     ).resolves.toMatchObject({ slug: "crew-internal-rehearsal" });
+
+    // Authorized club member CAN view club gallery endpoints without leaking private/pending items
+    const memberGalRes = await galleryGet(
+      getRequest("http://127.0.0.1:3100/api/gallery"),
+      {}
+    );
+    expect(memberGalRes.status).toBe(200);
+    expect(
+      (await memberGalRes.json()).data.items.map((i: { title: string }) => i.title)
+    ).toEqual(["Approved Lanterns"]);
+    const legacyGalRes = await publicGalleryGet(
+      getRequest("http://127.0.0.1:3100/api/public/gallery"),
+      {}
+    );
+    expect(legacyGalRes.status).toBe(200);
+    clearMockSessionCookie();
 
     // 3. Midnight Asia/Kolkata gate on daily_reveal content blocks
     const blocksOnDec2 = await listPublicContentBlocks(new Date("2026-12-02T10:00:00+05:30"));

@@ -1,4 +1,4 @@
-# Magnificate — Security Architecture & Controls
+# Magnificat — Security Architecture & Controls
 
 **Phase:** Phase 2 — Complete Admin Portal  
 

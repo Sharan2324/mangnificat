@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { clearTreeWishDraftForUser } from "@/components/tree/TreeWishSubmissionCard";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 
 export function LogoutButton() {
@@ -10,10 +11,19 @@ export function LogoutButton() {
   async function handleLogout() {
     setBusy(true);
     try {
-      await fetch("/api/auth/logout", {
+      const res = await fetch("/api/auth/logout", {
         method: "POST",
         headers: { "X-Requested-With": "fetch" },
       });
+      if (res.ok) {
+        const json = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          data?: { signedOut?: boolean; signedOutUserId?: string | null };
+        } | null;
+        if (json?.ok && json.data?.signedOut && json.data.signedOutUserId) {
+          clearTreeWishDraftForUser(json.data.signedOutUserId);
+        }
+      }
       // Full document navigation flushes Next.js Client Router Cache on sign-out.
       window.location.replace("/login");
     } finally {

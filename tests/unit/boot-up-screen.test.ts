@@ -24,7 +24,8 @@ describe("Christmas Boot-Up Screen & Unified Loading Architecture", () => {
     expect(html).toContain('data-brand-loading-screen="fullscreen"');
     expect(html).toContain('data-boot-phase="active"');
     expect(html).toContain('src="/branding/cms-logo-animated.svg"');
-    expect(html).toContain("Magnificate 2026");
+    expect(html).toContain("Magnificat 2026");
+    expect(html).not.toContain("Magnificate");
     expect(html).toContain("Letters from Christmas");
     expect(html).toContain("Preparing your Christmas journey...");
     expect(html).toContain('class="magnificat-boot-progress');

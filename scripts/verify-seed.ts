@@ -4,6 +4,13 @@ import path from "node:path";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import {
+  buildMinimalIsolatedChildEnv,
+  createIsolatedTestServerTarget,
+  normalizeLoopbackDatabaseUrl,
+  runIsolatedPrismaMigrateDeploy,
+  withVerifiedIsolatedPgClient,
+} from "../tests/setup/db-isolation-guard";
 
 function ensureVerifyDirs() {
   const root = path.resolve(process.cwd(), ".prisma-dev", "seed-verify");
@@ -24,7 +31,7 @@ function runNode(
     const child = spawn(process.execPath, [cli, ...args], {
       stdio: "inherit",
       shell: false,
-      env: { ...process.env, ...env },
+      env: buildMinimalIsolatedChildEnv(process.env, env),
     });
     child.on("error", reject);
     child.on("exit", (code) => {
@@ -37,18 +44,40 @@ function runNode(
 async function main() {
   ensureVerifyDirs();
   const { startPrismaDevServer } = await import("@prisma/dev");
+  const serverName = `magnificate-seed-verify-${process.pid}`;
   const server = await startPrismaDevServer({
-    name: `magnificate-seed-verify-${process.pid}`,
+    name: serverName,
     persistenceMode: "stateless",
   });
+  let serverOpen = true;
 
   try {
-    const dbUrl = server.database.connectionString.replace("localhost", "127.0.0.1");
-    const shadowUrl = server.shadowDatabase.connectionString.replace("localhost", "127.0.0.1");
-    const prismaCli = path.resolve(process.cwd(), "node_modules/prisma/build/index.js");
-    const tsxCli = path.resolve(process.cwd(), "node_modules/tsx/dist/cli.mjs");
+    const dbUrl = normalizeLoopbackDatabaseUrl(
+      server.database.connectionString,
+      "server.database.connectionString"
+    );
+    const shadowUrl = normalizeLoopbackDatabaseUrl(
+      server.shadowDatabase.connectionString,
+      "server.shadowDatabase.connectionString"
+    );
+    const target = createIsolatedTestServerTarget({
+      serverName,
+      connectionString: dbUrl,
+      shadowConnectionString: shadowUrl,
+      isPrismaDevEmbedded: true,
+    });
 
+    await runIsolatedPrismaMigrateDeploy({
+      databaseUrl: dbUrl,
+      shadowDatabaseUrl: shadowUrl,
+      activeTarget: target,
+      isServerActive: () => serverOpen,
+      stdio: "inherit",
+    });
+
+    const tsxCli = path.resolve(process.cwd(), "node_modules/tsx/dist/cli.mjs");
     const env = {
+      NODE_ENV: "test",
       DATABASE_URL: dbUrl,
       SHADOW_DATABASE_URL: shadowUrl,
       SEED_ADMIN_EMAIL: "seed.admin@college.edu",
@@ -56,15 +85,18 @@ async function main() {
       SEED_ADMIN_PASSWORD: "SeedAdminPassword2026!",
     };
 
-    await runNode(prismaCli, ["migrate", "deploy"], env);
-    // Run seed twice to prove idempotency
-    await runNode(tsxCli, ["prisma/seed.ts"], env);
-    await runNode(tsxCli, ["prisma/seed.ts"], env);
-
-    const pool = new Pool({ connectionString: dbUrl });
+    const pool = new Pool({ connectionString: dbUrl, max: 1 });
     const adapter = new PrismaPg(pool);
     const prisma = new PrismaClient({ adapter });
     try {
+      // Run seed twice to prove idempotency after verifying live DB identity
+      await withVerifiedIsolatedPgClient(
+        { pool, targetUrl: dbUrl, activeTarget: target },
+        async () => undefined
+      );
+      await runNode(tsxCli, ["prisma/seed.ts"], env);
+      await runNode(tsxCli, ["prisma/seed.ts"], env);
+
       const counts = {
         roles: await prisma.role.count(),
         permissions: await prisma.permission.count(),
@@ -78,6 +110,7 @@ async function main() {
       await pool.end();
     }
   } finally {
+    serverOpen = false;
     await server.close();
   }
 }

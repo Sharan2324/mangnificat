@@ -11,6 +11,13 @@ import {
   it,
 } from "vitest";
 import {
+  buildMinimalIsolatedChildEnv,
+  createIsolatedTestServerTarget,
+  normalizeLoopbackDatabaseUrl,
+  runIsolatedPrismaMigrateDeploy,
+  withVerifiedIsolatedPgClient,
+} from "../setup/db-isolation-guard";
+import {
   clearMockSessionCookie,
   extractSessionTokenFromResponse,
   getRequest,
@@ -41,7 +48,7 @@ function runAsyncNode(args: string[], env: Record<string, string | undefined>): 
     const child = spawn(process.execPath, args, {
       stdio: "pipe",
       shell: false,
-      env: { ...process.env, ...env },
+      env: buildMinimalIsolatedChildEnv(process.env, env),
     });
     child.on("error", reject);
     child.on("exit", (code) => resolve(code ?? 1));
@@ -193,24 +200,43 @@ describe("Phase 3 QA — Single Organizing Club & Concurrency / Transaction Inte
     process.env.APPDATA = path.join(baseRoot, "roaming");
 
     const { startPrismaDevServer } = await import("@prisma/dev");
+    const serverName = `magnificate-fresh-seed-${process.pid}-${Date.now()}`;
     const server = await startPrismaDevServer({
-      name: `magnificate-fresh-seed-${process.pid}-${Date.now()}`,
+      name: serverName,
       persistenceMode: "stateless",
     });
-    const dbUrl = server.database.connectionString.replace("localhost", "127.0.0.1");
-    const shadowUrl = server.shadowDatabase.connectionString.replace("localhost", "127.0.0.1");
-    const pool = new Pool({ connectionString: dbUrl });
+    let serverOpen = true;
+    const dbUrl = normalizeLoopbackDatabaseUrl(
+      server.database.connectionString,
+      "server.database.connectionString"
+    );
+    const shadowUrl = normalizeLoopbackDatabaseUrl(
+      server.shadowDatabase.connectionString,
+      "server.shadowDatabase.connectionString"
+    );
+    const freshSeedTarget = createIsolatedTestServerTarget({
+      serverName,
+      connectionString: dbUrl,
+      shadowConnectionString: shadowUrl,
+      isPrismaDevEmbedded: true,
+    });
+    const pool = new Pool({ connectionString: dbUrl, max: 1 });
 
     try {
-      const prismaCli = path.resolve(process.cwd(), "node_modules/prisma/build/index.js");
-      const migExit = await runAsyncNode([prismaCli, "migrate", "deploy"], {
-        DATABASE_URL: dbUrl,
-        SHADOW_DATABASE_URL: shadowUrl,
+      await runIsolatedPrismaMigrateDeploy({
+        databaseUrl: dbUrl,
+        shadowDatabaseUrl: shadowUrl,
+        activeTarget: freshSeedTarget,
+        isServerActive: () => serverOpen,
+        stdio: "pipe",
       });
-      expect(migExit).toBe(0);
 
       const tsxCli = path.resolve(process.cwd(), "node_modules/tsx/dist/cli.mjs");
       for (let i = 0; i < 2; i++) {
+        await withVerifiedIsolatedPgClient(
+          { pool, targetUrl: dbUrl, activeTarget: freshSeedTarget },
+          async () => undefined
+        );
         const seedExit = await runAsyncNode([tsxCli, "prisma/seed.ts"], {
           DATABASE_URL: dbUrl,
           NODE_ENV: "test",
@@ -227,6 +253,7 @@ describe("Phase 3 QA — Single Organizing Club & Concurrency / Transaction Inte
       expect(clubs.rows[0].slug).toBe("magnificate-organizing-club");
       expect(clubs.rows[0].isActive).toBe(true);
     } finally {
+      serverOpen = false;
       await pool.end();
       await server.close();
     }

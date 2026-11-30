@@ -13,7 +13,7 @@ export const GET = withApiHandler<{ params: Promise<{ id: string }> }>(
   async (_req, { params, requestId }) => {
     const auth = await getCurrentAuthContext();
     const { id } = paramsSchema.parse(await params);
-    const { asset, buffer } = await readMediaAssetContent({
+    const { asset, buffer, isPubliclyCacheable } = await readMediaAssetContent({
       actor: auth?.user ?? null,
       mediaId: id,
     });
@@ -29,7 +29,7 @@ export const GET = withApiHandler<{ params: Promise<{ id: string }> }>(
           : `inline; filename="${asset.originalFilename}"`,
         "Content-Security-Policy": "default-src 'none'; sandbox",
         "X-Content-Type-Options": "nosniff",
-        "Cache-Control": asset.isPublic
+        "Cache-Control": isPubliclyCacheable
           ? "public, max-age=3600"
           : "private, no-store",
         "x-request-id": requestId,

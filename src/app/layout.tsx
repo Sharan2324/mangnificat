@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getCurrentAuthContext } from "@/lib/auth/session";
+import { canAccessClubCommunityAndGallery } from "@/lib/permissions/policy";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { AnimationPreferenceProvider } from "@/components/branding/AnimationPreferenceProvider";
 import { CmsLogoMark } from "@/components/branding/CmsLogoMark";
@@ -10,11 +11,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Magnificate 2026",
-    template: "%s | Magnificate",
+    default: "Magnificat 2026",
+    template: "%s | Magnificat",
   },
   description:
-    "Magnificate 2026 — Letters from Christmas · Presented by Student Welfare Office and Christ Music Society, CHRIST (Deemed to be University), Delhi NCR Campus",
+    "Magnificat 2026 — Letters from Christmas · Presented by Student Welfare Office and Christ Music Society, CHRIST (Deemed to be University), Delhi NCR Campus",
 };
 
 export default async function RootLayout({
@@ -23,14 +24,17 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   let authUser: { name: string; roles: string[] } | null = null;
+  let canAccessClubSpaces = false;
   try {
     const auth = await getCurrentAuthContext();
     if (auth) {
       authUser = { name: auth.user.name, roles: auth.user.roles };
+      canAccessClubSpaces = canAccessClubCommunityAndGallery(auth.user);
     }
   } catch {
     // Allow static error pages/build time rendering when DB env is absent
     authUser = null;
+    canAccessClubSpaces = false;
   }
 
   return (
@@ -59,7 +63,7 @@ export default async function RootLayout({
                   href="/"
                   className="storybook-heading text-xl font-bold tracking-tight text-[#E8CEA0] hover:text-[#FDF8EE] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8CEA0]"
                 >
-                  Magnificate 2026
+                  Magnificat 2026
                 </Link>
                 <span className="rounded-full border border-[#D6B477]/80 bg-[#3B0F20] px-2.5 py-0.5 text-xs font-semibold text-[#E8CEA0]">
                   Letters from Christmas · Christmas Festival
@@ -79,20 +83,49 @@ export default async function RootLayout({
                 </li>
                 <li>
                   <Link
+                    href="/countdown"
+                    className="inline-flex min-h-11 items-center rounded px-2.5 text-[#FDF8EE] hover:bg-[#6E223F] hover:text-[#E8CEA0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8CEA0]"
+                  >
+                    Countdown
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/christmas-tree"
+                    prefetch={false}
+                    className="inline-flex min-h-11 items-center rounded px-2.5 text-[#FDF8EE] hover:bg-[#6E223F] hover:text-[#E8CEA0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8CEA0]"
+                  >
+                    Christmas Tree
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     href="/events"
                     className="inline-flex min-h-11 items-center rounded px-2.5 text-[#FDF8EE] hover:bg-[#6E223F] hover:text-[#E8CEA0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8CEA0]"
                   >
                     Events
                   </Link>
                 </li>
-                <li>
-                  <Link
-                    href="/gallery"
-                    className="inline-flex min-h-11 items-center rounded px-2.5 text-[#FDF8EE] hover:bg-[#6E223F] hover:text-[#E8CEA0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8CEA0]"
-                  >
-                    Gallery
-                  </Link>
-                </li>
+                {canAccessClubSpaces && (
+                  <>
+                    <li>
+                      <Link
+                        href="/community"
+                        className="inline-flex min-h-11 items-center rounded px-2.5 text-[#FDF8EE] hover:bg-[#6E223F] hover:text-[#E8CEA0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8CEA0]"
+                      >
+                        Community
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        href="/gallery"
+                        className="inline-flex min-h-11 items-center rounded px-2.5 text-[#FDF8EE] hover:bg-[#6E223F] hover:text-[#E8CEA0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8CEA0]"
+                      >
+                        Gallery
+                      </Link>
+                    </li>
+                  </>
+                )}
                 <li>
                   <Link
                     href="/schedule"
@@ -169,7 +202,7 @@ export default async function RootLayout({
         <footer className="border-t-2 border-[#D6B477] bg-[#54182F] text-[#E8CEA0]">
           <div className="relative z-30 mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs">
             <span>
-              Magnificate 2026 — Letters from Christmas · Student Welfare Office &amp; Christ Music Society
+              Magnificat 2026 — Letters from Christmas · Student Welfare Office &amp; Christ Music Society
             </span>
             <span className="text-[#FDF8EE]/90">
               CHRIST (Deemed to be University), Delhi NCR Campus · Invite-only portal access

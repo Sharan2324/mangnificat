@@ -55,6 +55,9 @@ test.describe("Phase 2 Complete Admin Portal End-to-End", () => {
     await expect(
       page.getByRole("heading", { name: "Event Management" })
     ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Create event" })
+    ).toBeEnabled();
 
     const eventTitle = `Starlight Choir ${uniqueSuffix}`;
     await page.getByLabel("Event title").fill(eventTitle);
@@ -63,7 +66,7 @@ test.describe("Phase 2 Complete Admin Portal End-to-End", () => {
       .fill(`starlight-choir-${uniqueSuffix}`.toLowerCase());
     await page
       .getByLabel("Description")
-      .fill("Festive candlelit collegiate choir concert for Magnificate 2026.");
+      .fill("Festive candlelit collegiate choir concert for Magnificat 2026.");
     await page.getByLabel("Venue").fill("Main Auditorium");
     await page.getByLabel("Publication status").selectOption("PUBLISHED");
     await page.getByRole("button", { name: "Create event" }).click();
@@ -75,6 +78,9 @@ test.describe("Phase 2 Complete Admin Portal End-to-End", () => {
     // 3. Daily Schedule module: create and publish a schedule slot
     await navigateAdminModule(page, isMobile, "Daily Schedule");
     await expect(page).toHaveURL(/\/admin\/schedule$/);
+    await expect(
+      page.getByRole("button", { name: "Add schedule slot" })
+    ).toBeEnabled();
 
     const slotTitle = `Carol Rehearsal ${uniqueSuffix}`;
     await page.getByLabel("Slot title").fill(slotTitle);
@@ -89,6 +95,9 @@ test.describe("Phase 2 Complete Admin Portal End-to-End", () => {
     // 4. Create an organizing Club before creating club-specific Secret Santa
     await navigateAdminModule(page, isMobile, "Clubs & Members");
     await expect(page).toHaveURL(/\/admin\/club-members$/);
+    await expect(
+      page.getByRole("button", { name: "Create club" })
+    ).toBeEnabled();
     await page.getByLabel("Club name").fill(clubName);
     await page
       .getByLabel("Slug (kebab-case)")
@@ -100,6 +109,9 @@ test.describe("Phase 2 Complete Admin Portal End-to-End", () => {
     // 5. Secret Santa module: active organizing club campaign
     await navigateAdminModule(page, isMobile, "Secret Santa");
     await expect(page).toHaveURL(/\/admin\/secret-santa$/);
+    await expect(
+      page.getByRole("button", { name: "Create campaign" })
+    ).toBeEnabled();
 
     const santaTitle = `${clubName} Exchange 2026`;
     await page.getByLabel("Organizing club").selectOption({ label: clubName });
@@ -114,6 +126,9 @@ test.describe("Phase 2 Complete Admin Portal End-to-End", () => {
     // 5. Announcements module: publish notice
     await navigateAdminModule(page, isMobile, "Announcements");
     await expect(page).toHaveURL(/\/admin\/announcements$/);
+    await expect(
+      page.getByRole("button", { name: "Save announcement" })
+    ).toBeEnabled();
 
     const noticeTitle = `Gates Open ${uniqueSuffix}`;
     await page.getByLabel("Headline").fill(noticeTitle);
@@ -128,6 +143,9 @@ test.describe("Phase 2 Complete Admin Portal End-to-End", () => {
     // 6. Platform Settings module: upsert a setting
     await navigateAdminModule(page, isMobile, "Platform Settings");
     await expect(page).toHaveURL(/\/admin\/settings$/);
+    await expect(
+      page.getByRole("button", { name: "Save setting" })
+    ).toBeEnabled();
 
     await page
       .getByLabel("Setting key")
@@ -135,7 +153,7 @@ test.describe("Phase 2 Complete Admin Portal End-to-End", () => {
     await page.getByLabel("Category").fill("public");
     await page
       .getByLabel("JSON object value")
-      .fill('{"headline": "Magnificate 2026"}');
+      .fill('{"headline": "Magnificat 2026"}');
     await page.getByRole("button", { name: "Save setting" }).click();
 
     await expect(page.getByRole("status")).toContainText("Saved setting");

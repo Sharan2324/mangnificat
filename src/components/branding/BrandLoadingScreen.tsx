@@ -38,7 +38,7 @@ function CmsFallbackBadge({ visible }: { visible: boolean }) {
   return (
     <div
       role="img"
-      aria-label="Christ Music Society — Magnificate 2026"
+      aria-label="Christ Music Society — Magnificat 2026"
       data-cms-logo-fallback="true"
       className={`${
         visible ? "flex" : "magnificat-crest-fallback hidden"
@@ -202,7 +202,7 @@ function LoaderCardContent({ label }: { label: string }) {
       </div>
 
       <p className="storybook-heading mt-5 text-xl font-bold tracking-wide text-[#E8CEA0] sm:mt-6 sm:text-2xl">
-        Magnificate 2026
+        Magnificat 2026
       </p>
       <p className="storybook-script mt-1 text-2xl text-[#D6B477] sm:text-3xl">
         Letters from Christmas
@@ -216,7 +216,7 @@ function LoaderCardContent({ label }: { label: string }) {
 
       {/* Subtle semantic indeterminate Christmas ribbon progress indicator */}
       <progress
-        aria-label={label || "Loading Magnificate"}
+        aria-label={label || "Loading Magnificat"}
         className="magnificat-boot-progress mt-4"
       />
 

@@ -1,4 +1,4 @@
-# Magnificate — Platform Architecture
+# Magnificat — Platform Architecture
 
 **Phase:** Phase 2 — Complete Admin Portal  
 **Festival Window:** December 1–12, 2026  
@@ -7,7 +7,7 @@
 
 ## 1. Overall Architecture
 
-Magnificate is built as a **single unified full-stack Next.js (App Router, TypeScript) application** connected to a single **PostgreSQL** database via **Prisma ORM**. All three application areas—the **Admin Portal** (Phase 2), **Club Member Portal** (Phase 3), and **Public Website & Student Experience** (Phase 4)—run inside one cohesive application boundary and execute against shared server-side domain services.
+Magnificat is built as a **single unified full-stack Next.js (App Router, TypeScript) application** connected to a single **PostgreSQL** database via **Prisma ORM**. All three application areas—the **Admin Portal** (Phase 2), **Club Member Portal** (Phase 3), and **Public Website & Student Experience** (Phase 4)—run inside one cohesive application boundary and execute against shared server-side domain services.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
@@ -67,7 +67,7 @@ Magnificate is built as a **single unified full-stack Next.js (App Router, TypeS
 
 ## 4. Authentication Flow
 
-Magnificate uses **custom DB-backed opaque HTTP-only cookie sessions** implemented in `src/lib/auth/` and `src/server/services/auth.service.ts` rather than stateless JWTs or public self-signup flows:
+Magnificat uses **custom DB-backed opaque HTTP-only cookie sessions** implemented in `src/lib/auth/` and `src/server/services/auth.service.ts` rather than stateless JWTs or public self-signup flows:
 
 1. **Why selected:**
    - Public self-registration is strictly forbidden; an explicit invitation-driven auth system guarantees no unauthenticated signup route can ever exist.

@@ -62,7 +62,7 @@ export default async function EventsDirectoryPage({
           Festival Events Directory
         </h1>
         <p className="storybook-sans storybook-prose mt-2 text-sm text-[#292524]">
-          Browse all published public events across Magnificate&apos;s twelve December 2026 storybook chapters. Each chapter carries its own illustrated identity while reusing shared live schedule, venue, and registration rules.
+          Browse all published public events across Magnificat&apos;s twelve December 2026 storybook chapters. Each chapter carries its own illustrated identity while reusing shared live schedule, venue, and registration rules.
         </p>
 
         <nav

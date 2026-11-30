@@ -49,7 +49,7 @@ export function MemberActivityClient({
             My Activity History
           </h1>
           <p className="mt-1 text-sm text-slate-700">
-            Personal audit history for actions performed by your account inside Magnificate.
+            Personal audit history for actions performed by your account inside Magnificat.
           </p>
         </div>
         <button

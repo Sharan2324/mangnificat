@@ -341,7 +341,7 @@ export function SecretSantaManager({
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Magnificate Christmas 2026 Gift Exchange"
+              placeholder="Magnificat Christmas 2026 Gift Exchange"
               className="form-control mt-1 w-full rounded-md border border-slate-400 px-3 py-2"
             />
           </div>

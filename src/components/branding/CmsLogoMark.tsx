@@ -29,7 +29,7 @@ export function resolveSectionHomeHref(
   }
   return {
     href: "/",
-    label: "Christ Music Society (CMS) — Magnificate Home",
+    label: "Christ Music Society (CMS) — Magnificat Home",
   };
 }
 

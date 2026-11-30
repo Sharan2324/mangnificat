@@ -9,9 +9,11 @@ import {
 import { FestivalCountdown } from "@/components/public/FestivalCountdown";
 import { InteractiveChristmasObjects } from "@/components/public/InteractiveChristmasObjects";
 import { SantaCompanion } from "@/components/public/StorybookArt";
+import { HomepageWishTreeSection } from "@/components/tree/HomepageWishTreeSection";
 import { getCurrentAuthContext } from "@/lib/auth/session";
 import { FESTIVAL_EVENT_THEMES } from "@/lib/festival/themes";
 import { formatIstDateTime } from "@/lib/format/date";
+import { canAccessClubCommunityAndGallery } from "@/lib/permissions/policy";
 import { getPublicHomepageSnapshot } from "@/server/services/public-site.service";
 
 export const metadata: Metadata = {
@@ -29,6 +31,7 @@ export default async function HomePage() {
     authUser = null;
   }
 
+  const canAccessMemberSections = canAccessClubCommunityAndGallery(authUser);
   const snapshot = await getPublicHomepageSnapshot(authUser);
 
   return (
@@ -37,7 +40,7 @@ export default async function HomePage() {
       <section className="storybook-paper grid gap-2.5 rounded-2xl border-2 border-[#C89D54] p-3 shadow-sm sm:gap-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
         <div className="max-w-2xl space-y-1.5 sm:space-y-3 lg:col-start-1 lg:row-start-1">
           <p className="storybook-sans inline-flex rounded-full border border-[#9B1C1C] bg-[#FFF0EE] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#9B1C1C] sm:px-3 sm:py-1 sm:text-xs">
-            Magnificate 2026 · Dec 1–12 · Asia/Kolkata
+            Magnificat 2026 · Dec 1–12 · Asia/Kolkata
           </p>
           <h1 className="storybook-heading text-2xl font-bold tracking-tight text-[#7F1D1D] sm:text-4xl">
             Santa&apos;s Christmas Journey
@@ -70,12 +73,14 @@ export default async function HomePage() {
             >
               Schedule &amp; Archive
             </Link>
-            <Link
-              href="/gallery"
-              className="inline-flex min-h-11 items-center rounded-md border-2 border-[#14532D] bg-white px-4 py-2 text-sm font-semibold text-[#14532D] hover:bg-[#F0FDF4]"
-            >
-              Public Gallery
-            </Link>
+            {canAccessMemberSections && (
+              <Link
+                href="/gallery"
+                className="inline-flex min-h-11 items-center rounded-md border-2 border-[#14532D] bg-white px-4 py-2 text-sm font-semibold text-[#14532D] hover:bg-[#F0FDF4]"
+              >
+                Club Gallery
+              </Link>
+            )}
             {authUser && (
               <Link
                 href="/account"
@@ -104,12 +109,20 @@ export default async function HomePage() {
       {/* Interactive Christmas Objects + 7 Santa Animation States */}
       <InteractiveChristmasObjects />
 
+      {/* Phase 5A: Feature-Flagged 2D Christmas Wish Tree */}
+      <HomepageWishTreeSection
+        treeHeroMode={snapshot.treeHeroMode}
+        wishes={snapshot.treeWishes}
+        treeWishError={snapshot.treeWishError}
+        canSubmitWish={canAccessMemberSections}
+      />
+
       {/* 12-Day Festival Journey Chapters (Real Events + Pending Admin Input Slots) */}
       <section className="storybook-chapter-grid space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="storybook-heading text-2xl font-bold text-[#7F1D1D]">
-              Twelve Days of Magnificate (Dec 1–12)
+              Twelve Days of Magnificat (Dec 1–12)
             </h2>
             <p className="storybook-sans storybook-prose text-sm text-[#44403C]">
               Twelve distinct visual chapter identities. Days unlock on their midnight Asia/Kolkata date, with past days preserved in the archive.
@@ -214,57 +227,62 @@ export default async function HomePage() {
           )}
         </section>
 
-        <section className="space-y-4 rounded-2xl border border-[#D6C5A7] bg-white p-6 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="storybook-heading text-xl font-bold text-[#1E3A5F]">
-              Approved Public Gallery
-            </h2>
-            <Link
-              href="/gallery"
-              className="storybook-sans inline-flex min-h-11 items-center text-xs font-semibold text-[#1E3A5F] underline"
-            >
-              Open full gallery
-            </Link>
-          </div>
-
-          {snapshot.featuredGallery.length === 0 ? (
-            <p className="storybook-sans text-sm text-[#44403C]">
-              No approved public gallery photos published yet. Public gallery media is curated exclusively by Administrators.
-            </p>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {snapshot.featuredGallery.slice(0, 4).map((item) => (
-                <figure
-                  key={item.id}
-                  className="overflow-hidden rounded-lg border border-[#D6C5A7] bg-[#FFFDF7]"
-                >
-                  <Image
-                    src={`/api/media/${item.mediaAssetId}`}
-                    alt={item.altText}
-                    width={480}
-                    height={320}
-                    unoptimized
-                    loading="lazy"
-                    className="h-32 w-full object-cover"
-                  />
-                  <figcaption className="storybook-sans p-2.5 text-xs">
-                    <p className="font-semibold text-[#1E1B18]">{item.title}</p>
-                    {item.event && (
-                      <p className="text-[#57534E]">{item.event.title}</p>
-                    )}
-                  </figcaption>
-                </figure>
-              ))}
+        {canAccessMemberSections && (
+          <section className="space-y-4 rounded-2xl border border-[#D6C5A7] bg-white p-6 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="storybook-heading text-xl font-bold text-[#1E3A5F]">
+                Club Photo Gallery
+              </h2>
+              <Link
+                href="/gallery"
+                className="storybook-sans inline-flex min-h-11 items-center text-xs font-semibold text-[#1E3A5F] underline"
+              >
+                Open full gallery
+              </Link>
             </div>
-          )}
-        </section>
+
+            {snapshot.featuredGallery.length === 0 ? (
+              <p className="storybook-sans text-sm text-[#44403C]">
+                No approved gallery photos published yet. Gallery media is curated exclusively by Administrators for club members.
+              </p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {snapshot.featuredGallery.slice(0, 4).map((item) => (
+                  <figure
+                    key={item.id}
+                    className="overflow-hidden rounded-lg border border-[#D6C5A7] bg-[#FFFDF7]"
+                  >
+                    <Image
+                      src={`/api/media/${item.mediaAssetId}`}
+                      alt={item.altText}
+                      width={480}
+                      height={320}
+                      unoptimized
+                      loading="lazy"
+                      className="h-32 w-full object-cover"
+                    />
+                    <figcaption className="storybook-sans p-2.5 text-xs">
+                      <p className="font-semibold text-[#1E1B18]">{item.title}</p>
+                      {item.event && (
+                        <p className="text-[#57534E]">{item.event.title}</p>
+                      )}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
       </div>
 
-      {/* Published Content Highlights & Memories */}
-      {(snapshot.contentBlocks.length > 0 || snapshot.featuredMemories.length > 0) && (
+      {/* Published Content Highlights (plus Community Memories only for authorized members) */}
+      {(snapshot.contentBlocks.length > 0 ||
+        (canAccessMemberSections && snapshot.featuredMemories.length > 0)) && (
         <section className="storybook-paper space-y-4 rounded-2xl p-6 shadow-sm">
           <h2 className="storybook-heading text-2xl font-bold text-[#78350F]">
-            Festival Highlights &amp; Community Memories
+            {canAccessMemberSections && snapshot.featuredMemories.length > 0
+              ? "Festival Highlights & Community Memories"
+              : "Festival Highlights"}
           </h2>
           <div className="grid gap-4 md:grid-cols-2">
             {snapshot.contentBlocks.map((block) => (
@@ -290,22 +308,23 @@ export default async function HomePage() {
                 )}
               </article>
             ))}
-            {snapshot.featuredMemories.map((mem) => (
-              <article
-                key={mem.id}
-                className="rounded-xl border border-[#D6C5A7] bg-white p-4"
-              >
-                <p className="storybook-sans text-xs font-bold uppercase tracking-wider text-[#14532D]">
-                  Community Memory{mem.yearOrTag ? ` · ${mem.yearOrTag}` : ""}
-                </p>
-                <h3 className="storybook-heading mt-1 text-lg font-bold text-[#1E1B18]">
-                  {mem.title}
-                </h3>
-                <p className="storybook-sans storybook-prose mt-2 text-sm text-[#292524]">
-                  {mem.story}
-                </p>
-              </article>
-            ))}
+            {canAccessMemberSections &&
+              snapshot.featuredMemories.map((mem) => (
+                <article
+                  key={mem.id}
+                  className="rounded-xl border border-[#D6C5A7] bg-white p-4"
+                >
+                  <p className="storybook-sans text-xs font-bold uppercase tracking-wider text-[#14532D]">
+                    Community Memory{mem.yearOrTag ? ` · ${mem.yearOrTag}` : ""}
+                  </p>
+                  <h3 className="storybook-heading mt-1 text-lg font-bold text-[#1E1B18]">
+                    {mem.title}
+                  </h3>
+                  <p className="storybook-sans storybook-prose mt-2 text-sm text-[#292524]">
+                    {mem.story}
+                  </p>
+                </article>
+              ))}
           </div>
         </section>
       )}

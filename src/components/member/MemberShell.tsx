@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
+import { useHydrated } from "@/lib/hooks/use-hydrated";
 
 const MEMBER_NAV_GROUPS = [
   {
@@ -22,6 +23,9 @@ const MEMBER_NAV_GROUPS = [
   {
     group: "Club Community",
     items: [
+      { href: "/community", label: "Community Board" },
+      { href: "/tree-wishes", label: "Christmas Tree Wishes" },
+      { href: "/gallery", label: "Photo Gallery" },
       { href: "/member/submissions", label: "Gallery & Memories" },
       { href: "/member/announcements", label: "Announcements" },
       { href: "/member/activity", label: "Activity History" },
@@ -52,7 +56,7 @@ function MemberNavLinks({ onNavigate }: { onNavigate?: () => void }) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     onClick={onNavigate}
-                    className={`flex min-h-11 items-center rounded-md border-l-4 px-3 py-2 text-sm transition-colors ${
+                    className={`flex min-h-11 items-center rounded-md border-l-4 px-3 py-2 text-sm ${
                       active
                         ? "border-emerald-700 bg-slate-900 font-semibold text-white"
                         : "border-transparent font-medium text-slate-800 hover:border-slate-400 hover:bg-slate-100 hover:text-slate-950"
@@ -86,6 +90,7 @@ export function MemberShell({
   children: React.ReactNode;
 }) {
   const drawerId = useId();
+  const hydrated = useHydrated();
   const drawerRef = useRef<HTMLDialogElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const wasDrawerOpenRef = useRef(false);
@@ -113,6 +118,7 @@ export function MemberShell({
           <button
             ref={menuButtonRef}
             type="button"
+            data-hydrated={hydrated ? "true" : "false"}
             aria-expanded={drawerOpen}
             aria-controls={drawerId}
             aria-label="Open club navigation menu"

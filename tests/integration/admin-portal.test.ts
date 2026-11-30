@@ -453,7 +453,7 @@ describe("Phase 2 Admin Portal Integration Workflows", () => {
       jsonPostRequest("http://127.0.0.1:3100/api/admin/secret-santa", {
         clubId: ssClub.id,
         year: 2026,
-        title: "Magnificate Secret Santa 2026",
+        title: "Magnificat Secret Santa 2026",
         budgetRule: "₹300-500",
       }),
       {}

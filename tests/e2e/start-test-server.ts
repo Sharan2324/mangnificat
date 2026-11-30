@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -6,6 +6,18 @@ import { Pool } from "pg";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { hashPassword } from "../../src/lib/auth/crypto";
 import { syncSystemRolesAndPermissions } from "../../src/server/services/rbac-bootstrap";
+import {
+  assertIsolatedTestDatabaseTarget,
+  buildIsolatedE2EServerEnv,
+  createE2ERunResourceTracker,
+  createIsolatedTestServerTarget,
+  type IsolatedTestServerTarget,
+  LIVE_IDENTITY_SQL,
+  type LiveDatabaseIdentityRow,
+  normalizeLoopbackDatabaseUrl,
+  runIsolatedPrismaMigrateDeploy,
+  verifyLiveTestDatabaseIdentity,
+} from "../setup/db-isolation-guard";
 
 function ensureE2EPrismaDirs() {
   const root = path.resolve(process.cwd(), ".prisma-dev", "e2e");
@@ -17,56 +29,47 @@ function ensureE2EPrismaDirs() {
   process.env.APPDATA = appData;
 }
 
-function runPrismaDeploy(databaseUrl: string, shadowDatabaseUrl: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const prismaCli = path.resolve(
-      process.cwd(),
-      "node_modules",
-      "prisma",
-      "build",
-      "index.js"
-    );
-    const child = spawn(process.execPath, [prismaCli, "migrate", "deploy"], {
-      stdio: "inherit",
-      shell: false,
-      env: {
-        ...process.env,
-        DATABASE_URL: databaseUrl,
-        SHADOW_DATABASE_URL: shadowDatabaseUrl,
-      },
-    });
-    child.on("error", reject);
-    child.on("exit", (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`prisma migrate deploy exited with code ${code}`));
-    });
-  });
-}
-
-async function seedE2EAccounts(databaseUrl: string) {
-  const pool = new Pool({ connectionString: databaseUrl });
+async function seedE2EAccounts(
+  databaseUrl: string,
+  activeTarget: IsolatedTestServerTarget
+) {
+  assertIsolatedTestDatabaseTarget(databaseUrl, activeTarget);
+  const adminHash = await hashPassword("AdminPass2026!");
+  const pool = new Pool({ connectionString: databaseUrl, max: 1 });
   const adapter = new PrismaPg(pool);
   const prisma = new PrismaClient({ adapter });
 
   try {
-    await syncSystemRolesAndPermissions(prisma);
+    // Connection-bound interactive transaction (`@prisma/adapter-pg` checks out one PoolClient)
+    await prisma.$transaction(
+      async (tx) => {
+        await verifyLiveTestDatabaseIdentity({
+          targetUrl: databaseUrl,
+          activeTarget,
+          queryIdentity: () =>
+            tx.$queryRawUnsafe<LiveDatabaseIdentityRow[]>(LIVE_IDENTITY_SQL),
+        });
 
-    const adminRole = await prisma.role.findUniqueOrThrow({
-      where: { key: "ADMIN" },
-    });
-    const adminHash = await hashPassword("AdminPass2026!");
-    const admin = await prisma.user.create({
-      data: {
-        email: "admin.e2e@college.edu",
-        name: "E2E Admin",
-        passwordHash: adminHash,
-        status: "ACTIVE",
-        emailVerifiedAt: new Date(),
+        await syncSystemRolesAndPermissions(tx as unknown as PrismaClient);
+
+        const adminRole = await tx.role.findUniqueOrThrow({
+          where: { key: "ADMIN" },
+        });
+        const admin = await tx.user.create({
+          data: {
+            email: "admin.e2e@college.edu",
+            name: "E2E Admin",
+            passwordHash: adminHash,
+            status: "ACTIVE",
+            emailVerifiedAt: new Date(),
+          },
+        });
+        await tx.userRole.create({
+          data: { userId: admin.id, roleId: adminRole.id },
+        });
       },
-    });
-    await prisma.userRole.create({
-      data: { userId: admin.id, roleId: adminRole.id },
-    });
+      { timeout: 30_000 }
+    );
   } finally {
     await prisma.$disconnect();
     await pool.end();
@@ -74,77 +77,106 @@ async function seedE2EAccounts(databaseUrl: string) {
 }
 
 async function main() {
-  ensureE2EPrismaDirs();
-  const { startPrismaDevServer } = await import("@prisma/dev");
-
   const port = String(process.env.E2E_PORT ?? 3100);
   const baseUrl = `http://127.0.0.1:${port}`;
+  const e2eNextDir = path.resolve(process.cwd(), ".next-e2e");
+  const serverName = `magnificate-e2e-${process.pid}`;
 
-  const dbServer = await startPrismaDevServer({
-    name: `magnificate-e2e-${process.pid}`,
-    persistenceMode: "stateless",
-  });
-
-  const dbUrl = dbServer.database.connectionString.replace("localhost", "127.0.0.1");
-  const shadowUrl = dbServer.shadowDatabase.connectionString.replace("localhost", "127.0.0.1");
-
-  await runPrismaDeploy(dbUrl, shadowUrl);
-  await seedE2EAccounts(dbUrl);
-
-  const nextBin = path.resolve(
-    process.cwd(),
-    "node_modules",
-    "next",
-    "dist",
-    "bin",
-    "next"
-  );
-
-  const nextChild: ChildProcess = spawn(
-    process.execPath,
-    [nextBin, "dev", "--webpack", "-H", "127.0.0.1", "-p", port],
-    {
-      stdio: "inherit",
-      shell: false,
-      env: {
-        ...process.env,
-        NODE_ENV: "development",
-        DATABASE_URL: dbUrl,
-        SHADOW_DATABASE_URL: shadowUrl,
-        APP_URL: baseUrl,
-        SESSION_SECRET: "e2e-session-secret-0123456789abcdef0123456789abcdef",
-        INVITATION_HMAC_SECRET:
-          "e2e-invitation-hmac-secret-0123456789abcdef0123456",
-        ENABLE_TEST_ENDPOINTS: "true",
-        LOCAL_UPLOAD_DIR: path.join("storage", "e2e-uploads"),
-        LOG_LEVEL: "warn",
-      },
-    }
-  );
-
-  let closing = false;
-  const shutdown = async () => {
-    if (closing) return;
-    closing = true;
-    if (nextChild.pid && !nextChild.killed) {
-      nextChild.kill("SIGKILL");
-    }
-    await Promise.race([
-      dbServer.close().catch(() => undefined),
-      new Promise((resolve) => setTimeout(resolve, 1500)),
-    ]);
+  const tracker = createE2ERunResourceTracker();
+  const handleSignalShutdown = async () => {
+    await tracker.cleanup();
     process.exit(0);
   };
 
-  process.on("SIGINT", shutdown);
-  process.on("SIGTERM", shutdown);
-  process.on("SIGBREAK", shutdown);
-  process.stdin.on("end", shutdown);
+  process.on("SIGINT", handleSignalShutdown);
+  process.on("SIGTERM", handleSignalShutdown);
+  process.on("SIGBREAK", handleSignalShutdown);
+  process.stdin.on("end", handleSignalShutdown);
 
-  nextChild.on("exit", async (code) => {
-    await dbServer.close().catch(() => undefined);
-    process.exit(code ?? 0);
-  });
+  let exitCode = 0;
+  try {
+    ensureE2EPrismaDirs();
+    const e2eUploadsDir = tracker.createOwnedTempUploadDir();
+
+    const { startPrismaDevServer } = await import("@prisma/dev");
+    const dbServer = tracker.registerOwnedDbServer(
+      await startPrismaDevServer({
+        name: serverName,
+        persistenceMode: "stateless",
+      })
+    );
+
+    const dbUrl = normalizeLoopbackDatabaseUrl(
+      dbServer.database.connectionString,
+      "dbServer.database.connectionString"
+    );
+    const shadowUrl = normalizeLoopbackDatabaseUrl(
+      dbServer.shadowDatabase.connectionString,
+      "dbServer.shadowDatabase.connectionString"
+    );
+
+    const e2eTarget = createIsolatedTestServerTarget({
+      serverName,
+      connectionString: dbUrl,
+      shadowConnectionString: shadowUrl,
+      isPrismaDevEmbedded: true,
+    });
+
+    await runIsolatedPrismaMigrateDeploy({
+      databaseUrl: dbUrl,
+      shadowDatabaseUrl: shadowUrl,
+      activeTarget: e2eTarget,
+      isServerActive: () => tracker.hasActiveDbServer(),
+      stdio: "inherit",
+    });
+
+    await seedE2EAccounts(dbUrl, e2eTarget);
+
+    const nextBin = path.resolve(
+      process.cwd(),
+      "node_modules",
+      "next",
+      "dist",
+      "bin",
+      "next"
+    );
+
+    const isolatedNextEnv = buildIsolatedE2EServerEnv({
+      baseEnv: process.env,
+      activeTarget: e2eTarget,
+      shadowDatabaseUrl: shadowUrl,
+      baseUrl,
+      uploadDir: e2eUploadsDir,
+      distDir: ".next-e2e",
+      logLevel: "warn",
+    });
+
+    tracker.prepareOwnedNextDistDir(e2eNextDir);
+    const nextChild = tracker.registerOwnedNextProcess(
+      spawn(
+        process.execPath,
+        [nextBin, "dev", "--webpack", "-H", "127.0.0.1", "-p", port],
+        {
+          stdio: "inherit",
+          shell: false,
+          env: isolatedNextEnv,
+        }
+      )
+    );
+
+    exitCode = await new Promise<number>((resolve, reject) => {
+      nextChild.once("error", reject);
+      nextChild.once("exit", (code) => resolve(code ?? 0));
+    });
+  } finally {
+    process.off("SIGINT", handleSignalShutdown);
+    process.off("SIGTERM", handleSignalShutdown);
+    process.off("SIGBREAK", handleSignalShutdown);
+    process.stdin.off("end", handleSignalShutdown);
+    await tracker.cleanup();
+  }
+
+  process.exit(exitCode);
 }
 
 main().catch((err) => {

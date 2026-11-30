@@ -22,7 +22,11 @@ export const POST = withApiHandler("POST /api/auth/logout", async (req, { reques
     userAgent: req.headers.get("user-agent"),
   });
 
-  const response = okResponse({ signedOut: true }, requestId, 200);
+  const response = okResponse(
+    { signedOut: true, signedOutUserId: auth?.user.id ?? null },
+    requestId,
+    200
+  );
   clearSessionCookie(response);
   return response;
 });

@@ -320,7 +320,7 @@ export function ChristmasGalleryTree({
               &amp; Happy New Year
             </p>
             <p className="storybook-sans pt-2 text-xs text-[#FDF8EE]/85">
-              Magnificate 2026 · Letters from Christmas
+              Magnificat 2026 · Letters from Christmas
             </p>
           </div>
         </div>

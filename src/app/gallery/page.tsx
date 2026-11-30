@@ -1,21 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { BackgroundMusicControl } from "@/components/public/BackgroundMusicControl";
 import { ChristmasGalleryTree } from "@/components/public/ChristmasGalleryTree";
 import { SantaCompanion } from "@/components/public/StorybookArt";
+import { getCurrentAuthContext } from "@/lib/auth/session";
+import { isTestEndpointsEnabled } from "@/lib/env";
+import { canAccessClubCommunityAndGallery } from "@/lib/permissions/policy";
 import {
   getPublicMusicConfig,
-  listPublicGalleryItems,
-  listPublicMemories,
+  listClubGalleryItems,
+  listClubMemories,
 } from "@/server/services/public-site.service";
 
 export const metadata: Metadata = {
-  title: "Public Gallery",
+  title: "Club Photo Gallery",
 };
 
 export const dynamic = "force-dynamic";
 
-export default async function PublicGalleryPage({
+export default async function ClubGalleryPage({
   searchParams,
 }: {
   searchParams: Promise<{
@@ -24,12 +28,27 @@ export default async function PublicGalleryPage({
     __loadingPreview?: string;
   }>;
 }) {
+  const auth = await getCurrentAuthContext().catch(() => null);
+  if (!auth) {
+    redirect("/login?next=/gallery");
+  }
+
+  if (!canAccessClubCommunityAndGallery(auth.user)) {
+    return (
+      <section
+        role="alert"
+        className="rounded-lg border border-red-300 bg-red-50 p-6 text-red-950"
+      >
+        <h1 className="text-xl font-bold">Access denied</h1>
+        <p className="mt-2 text-sm">
+          Active organizing club membership or administrator privileges are required to view the Magnificat Photo Gallery.
+        </p>
+      </section>
+    );
+  }
+
   const sp = await searchParams;
-  if (
-    process.env.NODE_ENV !== "production" &&
-    process.env.ENABLE_TEST_ENDPOINTS === "true" &&
-    sp.__loadingPreview === "1"
-  ) {
+  if (isTestEndpointsEnabled() && sp.__loadingPreview === "1") {
     await new Promise((resolve) => setTimeout(resolve, 2500));
   }
   const eventSlug =
@@ -39,8 +58,8 @@ export default async function PublicGalleryPage({
   const category = sp.category?.trim() || undefined;
 
   const [items, memories, musicConfig] = await Promise.all([
-    listPublicGalleryItems({ eventSlug, category }),
-    listPublicMemories(12),
+    listClubGalleryItems(auth.user, { eventSlug, category }),
+    listClubMemories(auth.user, 12),
     getPublicMusicConfig(),
   ]);
 
@@ -58,13 +77,13 @@ export default async function PublicGalleryPage({
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="max-w-2xl">
             <p className="storybook-sans text-xs font-bold tracking-[0.2em] text-[#7A3E50] uppercase">
-              Magnificate 2026 · Letters from Christmas
+              Magnificat 2026 · Club Members Only
             </p>
             <h1 className="storybook-heading mt-1 text-3xl font-bold text-[#54182F]">
-              Magnificate Public Photo Gallery
+              Magnificat Club Photo Gallery
             </h1>
             <p className="storybook-sans storybook-prose mt-2 text-sm text-[#3E242E]">
-              Every frame on the Christmas memory tree is an administrator-approved, explicitly public photograph. Public gallery uploads, moderation, and deletions remain strictly Admin-only.
+              Every frame on the Christmas memory tree is an administrator-approved photograph restricted to authenticated club members and administrators. Gallery uploads, moderation, and deletions remain strictly Admin-only.
             </p>
           </div>
           <SantaCompanion pose="ornament-hang" accentHex="#54182F" size="sm" />

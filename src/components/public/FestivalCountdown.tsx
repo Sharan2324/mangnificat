@@ -148,10 +148,10 @@ export function FestivalCountdown({
     snapshot.phase === "UNAVAILABLE"
       ? "Magnificat 2026 Opening Schedule Pending"
       : snapshot.phase === "BEFORE"
-        ? `Countdown to Magnificate Opening (${snapshot.openingTimeConfigured && snapshot.openingLabelIst ? snapshot.openingLabelIst : `${snapshot.startDateIst} · IST`})`
+        ? `Countdown to Magnificat Opening (${snapshot.openingTimeConfigured && snapshot.openingLabelIst ? snapshot.openingLabelIst : `${snapshot.startDateIst} · IST`})`
         : snapshot.phase === "LIVE"
           ? `Festival Live Now — Day ${snapshot.activeDayNumber ?? 1} of ${FESTIVAL_TOTAL_DAYS} (${snapshot.currentIstDate} IST)`
-          : `Magnificate 2026 Archive (${snapshot.startDateIst} – ${snapshot.endDateIst} IST)`;
+          : `Magnificat 2026 Archive (${snapshot.startDateIst} – ${snapshot.endDateIst} IST)`;
 
   const phaseAnnouncement =
     snapshot.phase === "UNAVAILABLE"

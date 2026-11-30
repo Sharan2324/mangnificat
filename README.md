@@ -1,6 +1,6 @@
-# Magnificate — Christmas 2026 College Event Platform
+# Magnificat — Christmas 2026 College Event Platform
 
-Magnificate is a Next.js App Router, TypeScript, and PostgreSQL (Prisma) platform for managing the Magnificate Christmas 2026 festival, including the Admin Portal (`/admin/*`), Club Member Portal (`/member/*`), and controlled invitation-based onboarding.
+Magnificat is a Next.js App Router, TypeScript, and PostgreSQL (Prisma) platform for managing the Magnificat Christmas 2026 festival, including the Admin Portal (`/admin/*`), Club Member Portal (`/member/*`), and controlled invitation-based onboarding.
 
 ## Local Setup & Database
 
@@ -15,7 +15,7 @@ Never commit `.env` or expose secret keys (`RESEND_API_KEY`, `SESSION_SECRET`, `
 
 ## Transactional Email Integration (Resend)
 
-Magnificate uses **Resend** exclusively for two admin-triggered transactional email workflows (no newsletters, broadcasts, or automated daily schedules):
+Magnificat uses **Resend** exclusively for two admin-triggered transactional email workflows (no newsletters, broadcasts, or automated daily schedules):
 
 1. **Member Invitations & Account Setup**
 2. **Manual Event Information & Updates**
@@ -26,7 +26,7 @@ Set the following variables in `.env` (never committed):
 
 ```env
 RESEND_API_KEY="re_..."
-EMAIL_FROM="Magnificate 2026 <noreply@your-verified-domain.edu>"
+EMAIL_FROM="Magnificat 2026 <noreply@your-verified-domain.edu>"
 ```
 
 - **Sender Domain Verification:** In the Resend dashboard, add and verify your sending domain (SPF/DKIM DNS records) before setting `EMAIL_FROM`. Unverified domains or mismatched `EMAIL_FROM` addresses will be rejected by Resend.

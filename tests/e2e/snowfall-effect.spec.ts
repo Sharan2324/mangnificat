@@ -265,7 +265,7 @@ test.describe("Site-Wide Christmas Snowfall Effect", () => {
             mimeType: "image/png",
             buffer: createSnowPhotoPng(),
           },
-          altText: `Magnificate winter tree frame ${unique}`,
+          altText: `Magnificat winter tree frame ${unique}`,
           isPublic: "true",
         },
       });
@@ -380,6 +380,21 @@ test.describe("Site-Wide Christmas Snowfall Effect", () => {
         memberPage.getByRole("heading", { name: "Club Member Dashboard" })
       ).toBeVisible();
       await assertSnowActiveAndNonBlocking(memberPage, isMobile, memberErrors);
+
+      // Authenticated Club Member sees snowfall on /gallery & /community
+      await memberPage.goto("/gallery");
+      await expect(
+        memberPage.getByRole("heading", { name: /Magnificat Club Photo Gallery/i })
+      ).toBeVisible();
+      await assertSnowActiveAndNonBlocking(memberPage, isMobile, memberErrors);
+      if (!isMobile) {
+        await bufferScreenshot(pendingScreenshots, "gallery-desktop.png", memberPage);
+      }
+      await memberPage.goto("/community");
+      await expect(
+        memberPage.getByRole("heading", { name: /Club Community Board/i })
+      ).toBeVisible();
+      await assertSnowActiveAndNonBlocking(memberPage, isMobile, memberErrors);
     } finally {
       await memberPage.close();
       await memberCtx.close();
@@ -411,16 +426,13 @@ test.describe("Site-Wide Christmas Snowfall Effect", () => {
         await bufferScreenshot(pendingScreenshots, "homepage-desktop.png", page);
       }
 
-      // Navigate via header Link to Gallery -> confirm snow remains active across navigation
-      await page.locator('header nav a[href="/gallery"]').click();
-      await expect(page).toHaveURL(/\/gallery$/);
+      // Navigate via header Link to Schedule -> confirm snow remains active across public navigation
+      await page.locator('header nav a[href="/schedule"]').click();
+      await expect(page).toHaveURL(/\/schedule$/);
       await expect(
-        page.getByRole("heading", { name: /Magnificate Public Photo Gallery/i })
+        page.getByRole("heading", { name: /Festival Daily Schedule & Archive/i })
       ).toBeVisible();
       await assertSnowActiveAndNonBlocking(page, isMobile, guestErrors);
-      if (!isMobile) {
-        await bufferScreenshot(pendingScreenshots, "gallery-desktop.png", page);
-      }
 
       // Individual Event Page
       await page.goto(`/events/${eventSlug}`);
@@ -433,7 +445,7 @@ test.describe("Site-Wide Christmas Snowfall Effect", () => {
       await page.locator('header nav a[href="/login"]').click();
       await expect(page).toHaveURL(/\/login$/);
       await expect(
-        page.getByRole("heading", { name: /Sign in to Magnificate/i })
+        page.getByRole("heading", { name: /Sign in to Magnificat/i })
       ).toBeVisible();
       await assertSnowActiveAndNonBlocking(page, isMobile, guestErrors);
 

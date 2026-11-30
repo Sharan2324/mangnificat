@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { requireAuthenticatedUser } from "@/lib/auth/session";
 import { okResponse, withApiHandler } from "@/lib/http/api-response";
-import { listPublicGalleryItems } from "@/server/services/public-site.service";
+import { requireClubCommunityAndGalleryAccess } from "@/lib/permissions/policy";
+import { listClubGalleryItems } from "@/server/services/public-site.service";
 
 export const dynamic = "force-dynamic";
 
@@ -18,12 +20,14 @@ const querySchema = z.object({
 export const GET = withApiHandler(
   "GET /api/public/gallery",
   async (req, { requestId }) => {
+    const { user } = await requireAuthenticatedUser();
+    requireClubCommunityAndGalleryAccess(user);
     const url = new URL(req.url);
     const parsed = querySchema.parse({
       eventSlug: url.searchParams.get("eventSlug") || undefined,
       category: url.searchParams.get("category") || undefined,
     });
-    const items = await listPublicGalleryItems(parsed);
+    const items = await listClubGalleryItems(user, parsed);
     return okResponse({ items }, requestId, 200);
   }
 );

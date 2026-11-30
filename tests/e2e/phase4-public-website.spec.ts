@@ -51,6 +51,7 @@ test.describe("Phase 4 Public Website & Student Experience", () => {
     const lockedFutureBlockTitle = `Locked Day 5 Reveal ${unique}`;
 
     let publicMediaId = "";
+    let galleryMediaId = "";
     let privateMediaId = "";
 
     // ------------------------------------------------------------------
@@ -95,6 +96,21 @@ test.describe("Phase 4 Public Website & Student Experience", () => {
       expect(pubMediaRes.status()).toBe(201);
       publicMediaId = (await pubMediaRes.json()).data.asset.id as string;
 
+      const galMediaRes = await adminContext.request.post("/api/media", {
+        headers: { "X-Requested-With": "fetch" },
+        multipart: {
+          file: {
+            name: `gallery-${unique}.png`,
+            mimeType: "image/png",
+            buffer: pngBuffer,
+          },
+          altText: `Club gallery candlelit frame ${unique}`,
+          isPublic: "true",
+        },
+      });
+      expect(galMediaRes.status()).toBe(201);
+      galleryMediaId = (await galMediaRes.json()).data.asset.id as string;
+
       const privMediaRes = await adminContext.request.post("/api/media", {
         headers: { "X-Requested-With": "fetch" },
         multipart: {
@@ -118,7 +134,7 @@ test.describe("Phase 4 Public Website & Student Experience", () => {
           title: publicEventTitle,
           subtitle: "An illustrated evening of acoustic carols and warm lanterns.",
           description:
-            "Join the campus community in the quad for Magnificate candlelit music and winter storytelling.",
+            "Join the campus community in the quad for Magnificat candlelit music and winter storytelling.",
           category: "Music",
           venue: `Main Auditorium ${unique}`,
           startsAt: "2026-12-03T18:00:00+05:30",
@@ -171,16 +187,16 @@ test.describe("Phase 4 Public Website & Student Experience", () => {
         ).status()
       ).toBe(201);
 
-      // Gallery items: 1 approved+public, 1 approved+private, 1 pending+public
+      // Gallery items: 1 approved+gallery, 1 approved+private, 1 pending+gallery
       expect(
         (
           await adminContext.request.post("/api/admin/gallery", {
             headers: { "X-Requested-With": "fetch" },
             data: {
               title: approvedPublicPhotoTitle,
-              caption: "Approved public keepsake frame.",
+              caption: "Approved club keepsake frame.",
               category: "Lanterns",
-              mediaAssetId: publicMediaId,
+              mediaAssetId: galleryMediaId,
               eventId: publicEventId,
               moderationStatus: "APPROVED",
               isFeatured: true,
@@ -227,7 +243,7 @@ test.describe("Phase 4 Public Website & Student Experience", () => {
             headers: { "X-Requested-With": "fetch" },
             data: {
               title: pendingPhotoTitle,
-              mediaAssetId: publicMediaId,
+              mediaAssetId: galleryMediaId,
               eventId: publicEventId,
               moderationStatus: "PENDING",
             },
@@ -292,7 +308,7 @@ test.describe("Phase 4 Public Website & Student Experience", () => {
             headers: { "X-Requested-With": "fetch" },
             data: {
               title: publicNoticeTitle,
-              body: "Welcome to Magnificate 2026! Gates open at 5:30 PM IST.",
+              body: "Welcome to Magnificat 2026! Gates open at 5:30 PM IST.",
               priority: "IMPORTANT",
               audience: "PUBLIC",
               status: "PUBLISHED",
@@ -372,7 +388,7 @@ test.describe("Phase 4 Public Website & Student Experience", () => {
         page.getByRole("heading", { name: /Santa's Christmas Journey/i })
       ).toBeVisible();
       await expect(
-        page.getByRole("heading", { name: /Countdown to Magnificate|Festival Live Now|Magnificate 2026 Archive/i })
+        page.getByRole("heading", { name: /Countdown to Magnificat|Festival Live Now|Magnificat 2026 Archive/i })
       ).toBeVisible();
       await expect(page.getByText("Asia/Kolkata (IST)")).toBeVisible();
 
@@ -443,7 +459,7 @@ test.describe("Phase 4 Public Website & Student Experience", () => {
       await expect(page.getByText(`Main Auditorium ${unique}`).first()).toBeVisible();
       await expect(page.getByText(publicSlotTitle).first()).toBeVisible();
       await expect(page.getByText(draftSlotTitle)).toHaveCount(0);
-      await expect(page.getByText(approvedPublicPhotoTitle).first()).toBeVisible();
+      await expect(page.getByText(approvedPublicPhotoTitle)).toHaveCount(0);
       await expect(page.getByText(approvedPrivatePhotoTitle)).toHaveCount(0);
       await assertAccessibleCleanPage(page, pageErrors);
 
@@ -453,15 +469,11 @@ test.describe("Phase 4 Public Website & Student Experience", () => {
       const draftRes = await page.goto(`/events/${draftSlug}`);
       expect(draftRes?.status()).toBe(404);
 
-      // C. Public Gallery (/gallery)
+      // C. Club-Only Gallery (/gallery) & Community (/community) redirect guests to /login
       await page.goto("/gallery");
-      await expect(
-        page.getByRole("heading", { name: /Magnificate Public Photo Gallery/i })
-      ).toBeVisible();
-      await expect(page.getByText(approvedPublicPhotoTitle).first()).toBeVisible();
-      await expect(page.getByText(approvedPrivatePhotoTitle)).toHaveCount(0);
-      await expect(page.getByText(pendingPhotoTitle)).toHaveCount(0);
-      await expect(page.getByRole("button", { name: /upload/i })).toHaveCount(0);
+      await expect(page).toHaveURL(/\/login\?next=(?:%2F|\/)gallery/);
+      await page.goto("/community");
+      await expect(page).toHaveURL(/\/login\?next=(?:%2F|\/)community/);
       await assertAccessibleCleanPage(page, pageErrors);
 
       // D. Public Schedule (/schedule) + Dec 1-12 Archive filter
@@ -492,10 +504,9 @@ test.describe("Phase 4 Public Website & Student Experience", () => {
       await expect(page.getByText(lockedFutureBlockTitle)).toHaveCount(0);
       await assertAccessibleCleanPage(page, pageErrors);
 
-      // F. Read-only Public JSON Endpoints Return HTTP 200 Without Auth & Never Leak Private Items
+      // F. Read-only Public JSON Endpoints Return HTTP 200 Without Auth & Never Leak Private or Club-Only Items
       for (const apiPath of [
         "/api/public/overview",
-        "/api/public/gallery",
         "/api/public/schedule",
         "/api/public/announcements",
       ]) {
@@ -504,6 +515,7 @@ test.describe("Phase 4 Public Website & Student Experience", () => {
         const raw = await res.text();
         expect(raw).not.toContain(clubOnlyTitle);
         expect(raw).not.toContain(draftTitle);
+        expect(raw).not.toContain(approvedPublicPhotoTitle);
         expect(raw).not.toContain(approvedPrivatePhotoTitle);
         expect(raw).not.toContain(pendingPhotoTitle);
         expect(raw).not.toContain(draftSlotTitle);
@@ -512,8 +524,20 @@ test.describe("Phase 4 Public Website & Student Experience", () => {
         expect(raw).not.toContain(lockedFutureBlockTitle);
       }
 
-      // Public media serves HTTP 200 to guests; private media refuses unauthenticated access
+      // Club-members-only JSON endpoints must return 401 to guests
+      for (const protectedApi of [
+        "/api/gallery",
+        "/api/public/gallery",
+        "/api/community/posts",
+      ]) {
+        expect((await guestContext.request.get(protectedApi)).status()).toBe(401);
+      }
+
+      // Public event banner serves HTTP 200 to guests; gallery & private media refuse unauthenticated access
       expect((await guestContext.request.get(`/api/media/${publicMediaId}`)).status()).toBe(200);
+      expect(
+        (await guestContext.request.get(`/api/media/${galleryMediaId}`)).status()
+      ).toBe(403);
       expect([401, 403]).toContain(
         (await guestContext.request.get(`/api/media/${privateMediaId}`)).status()
       );

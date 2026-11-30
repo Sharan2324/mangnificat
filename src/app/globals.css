@@ -633,3 +633,61 @@ dialog.magnificat-lightbox::backdrop {
     border-color: CanvasText;
   }
 }
+
+/* ============================================================================
+   Dedicated Countdown Page (/countdown) — Typography, Scene & Reduced Motion
+   ============================================================================ */
+
+.countdown-hero-title {
+  font-size: clamp(1.85rem, 1.25rem + 2.2vw, 3rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.countdown-section-title {
+  text-wrap: balance;
+}
+
+.countdown-prose {
+  text-wrap: pretty;
+}
+
+.countdown-page-hero {
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(214, 180, 119, 0.14), transparent 36%),
+    radial-gradient(circle at 88% 12%, rgba(20, 83, 45, 0.08), transparent 38%),
+    linear-gradient(180deg, rgba(255, 253, 247, 0.98) 0%, rgba(250, 242, 226, 0.96) 100%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes countdown-star-beacon-pulse {
+    0%, 100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.07);
+    }
+  }
+
+  [data-animations-enabled="true"] [data-scene-motion="active"] .countdown-village-star-beacon {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: countdown-star-beacon-pulse 3.6s ease-in-out infinite;
+  }
+
+  .countdown-milestone-card {
+    transition: transform 180ms ease-out, border-color 180ms ease-out;
+  }
+
+  .countdown-milestone-card:hover {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+@media (forced-colors: active) {
+  .countdown-page-hero,
+  .countdown-milestone-card {
+    background-image: none;
+    border: 2px solid CanvasText;
+  }
+}

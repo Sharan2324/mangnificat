@@ -1,4 +1,3 @@
-import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { Pool } from "pg";
@@ -10,6 +9,13 @@ import {
   expect,
   it,
 } from "vitest";
+import {
+  createIsolatedTestServerTarget,
+  type IsolatedTestServerTarget,
+  normalizeLoopbackDatabaseUrl,
+  spawnIsolatedSqlFile,
+  withVerifiedIsolatedPgClient,
+} from "../setup/db-isolation-guard";
 import {
   clearMockSessionCookie,
   extractSessionTokenFromResponse,
@@ -43,47 +49,15 @@ import {
   getSecretSantaAssignmentForParticipant,
 } from "@/server/services/secret-santa.service";
 
-function spawnSqlFile(dbUrl: string, sql: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const script = `
-      const { Pool } = require("pg");
-      const fs = require("node:fs");
-      (async () => {
-        const pool = new Pool({ connectionString: process.env.TARGET_DB_URL });
-        try {
-          const sql = fs.readFileSync(process.env.TARGET_SQL_FILE, "utf8");
-          await pool.query(sql);
-        } finally {
-          await pool.end();
-        }
-      })().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1); });
-    `;
-    const tmpFile = path.resolve(
-      process.cwd(),
-      ".prisma-dev",
-      `mig-test-${Date.now()}.sql`
-    );
-    fs.mkdirSync(path.dirname(tmpFile), { recursive: true });
-    fs.writeFileSync(tmpFile, sql, "utf8");
-
-    const child = spawn(process.execPath, ["-e", script], {
-      stdio: "inherit",
-      shell: false,
-      env: {
-        ...process.env,
-        TARGET_DB_URL: dbUrl,
-        TARGET_SQL_FILE: tmpFile,
-      },
-    });
-    child.on("error", (err) => {
-      fs.rmSync(tmpFile, { force: true });
-      reject(err);
-    });
-    child.on("exit", (code) => {
-      fs.rmSync(tmpFile, { force: true });
-      if (code === 0) resolve();
-      else reject(new Error(`SQL runner exited with code ${code}`));
-    });
+function spawnSqlFile(
+  dbUrl: string,
+  sql: string,
+  activeTarget: IsolatedTestServerTarget
+): Promise<void> {
+  return spawnIsolatedSqlFile({
+    dbUrl,
+    sql,
+    activeTarget,
   });
 }
 
@@ -449,13 +423,22 @@ describe("Club-Specific Secret Santa Architecture, Authorization, Privacy & Migr
     process.env.APPDATA = path.join(baseRoot, "roaming");
 
     const { startPrismaDevServer } = await import("@prisma/dev");
+    const serverName = `magnificate-mig-preserve-${process.pid}-${Date.now()}`;
     const server = await startPrismaDevServer({
-      name: `magnificate-mig-preserve-${process.pid}-${Date.now()}`,
+      name: serverName,
       persistenceMode: "stateless",
     });
 
-    const dbUrl = server.database.connectionString.replace("localhost", "127.0.0.1");
-    const pool = new Pool({ connectionString: dbUrl });
+    const dbUrl = normalizeLoopbackDatabaseUrl(
+      server.database.connectionString,
+      "server.database.connectionString"
+    );
+    const migTarget = createIsolatedTestServerTarget({
+      serverName,
+      connectionString: dbUrl,
+      isPrismaDevEmbedded: true,
+    });
+    const pool = new Pool({ connectionString: dbUrl, max: 1 });
 
     try {
       const mig1 = fs.readFileSync(
@@ -493,32 +476,37 @@ describe("Club-Specific Secret Santa Architecture, Authorization, Privacy & Migr
       );
 
       // Apply baseline Phase 1 + Phase 2 schemas (when SecretSantaCampaign had global unique year, no clubId)
-      await spawnSqlFile(dbUrl, mig1);
-      await spawnSqlFile(dbUrl, mig2);
+      await spawnSqlFile(dbUrl, mig1, migTarget);
+      await spawnSqlFile(dbUrl, mig2, migTarget);
 
-      // Seed legacy Phase 2 users, campaign, participants, and pairs (intentionally with NO Club rows yet)
-      await pool.query(`
-        INSERT INTO "User" ("id", "email", "name", "status", "updatedAt") VALUES
-          ('11111111-1111-4111-8111-111111111111', 'creator@college.edu', 'Creator', 'ACTIVE', NOW()),
-          ('22222222-2222-4222-8222-222222222222', 'u1@college.edu', 'User One', 'ACTIVE', NOW()),
-          ('33333333-3333-4333-8333-333333333333', 'u2@college.edu', 'User Two', 'ACTIVE', NOW());
+      // Seed legacy Phase 2 users, campaign, participants, and pairs on ONE checked-out verified PoolClient
+      await withVerifiedIsolatedPgClient(
+        { pool, targetUrl: dbUrl, activeTarget: migTarget },
+        async (client) => {
+          await client.query(`
+            INSERT INTO "User" ("id", "email", "name", "status", "updatedAt") VALUES
+              ('11111111-1111-4111-8111-111111111111', 'creator@college.edu', 'Creator', 'ACTIVE', NOW()),
+              ('22222222-2222-4222-8222-222222222222', 'u1@college.edu', 'User One', 'ACTIVE', NOW()),
+              ('33333333-3333-4333-8333-333333333333', 'u2@college.edu', 'User Two', 'ACTIVE', NOW());
 
-        INSERT INTO "SecretSantaCampaign" ("id", "year", "title", "status", "createdById", "updatedAt") VALUES
-          ('44444444-4444-4444-8444-444444444444', 2026, 'Legacy 2026 Campaign', 'MATCHED', '11111111-1111-4111-8111-111111111111', NOW());
+            INSERT INTO "SecretSantaCampaign" ("id", "year", "title", "status", "createdById", "updatedAt") VALUES
+              ('44444444-4444-4444-8444-444444444444', 2026, 'Legacy 2026 Campaign', 'MATCHED', '11111111-1111-4111-8111-111111111111', NOW());
 
-        INSERT INTO "SecretSantaParticipant" ("id", "campaignId", "userId", "updatedAt") VALUES
-          ('55555555-5555-4555-8555-555555555555', '44444444-4444-4444-8444-444444444444', '22222222-2222-4222-8222-222222222222', NOW()),
-          ('66666666-6666-4666-8666-666666666666', '44444444-4444-4444-8444-444444444444', '33333333-3333-4333-8333-333333333333', NOW());
+            INSERT INTO "SecretSantaParticipant" ("id", "campaignId", "userId", "updatedAt") VALUES
+              ('55555555-5555-4555-8555-555555555555', '44444444-4444-4444-8444-444444444444', '22222222-2222-4222-8222-222222222222', NOW()),
+              ('66666666-6666-4666-8666-666666666666', '44444444-4444-4444-8444-444444444444', '33333333-3333-4333-8333-333333333333', NOW());
 
-        INSERT INTO "SecretSantaPair" ("id", "campaignId", "giverParticipantId", "receiverParticipantId") VALUES
-          ('77777777-7777-4777-8777-777777777777', '44444444-4444-4444-8444-444444444444', '55555555-5555-4555-8555-555555555555', '66666666-6666-4666-8666-666666666666'),
-          ('88888888-8888-4888-8888-888888888888', '44444444-4444-4444-8444-444444444444', '66666666-6666-4666-8666-666666666666', '55555555-5555-4555-8555-555555555555');
-      `);
+            INSERT INTO "SecretSantaPair" ("id", "campaignId", "giverParticipantId", "receiverParticipantId") VALUES
+              ('77777777-7777-4777-8777-777777777777', '44444444-4444-4444-8444-444444444444', '55555555-5555-4555-8555-555555555555', '66666666-6666-4666-8666-666666666666'),
+              ('88888888-8888-4888-8888-888888888888', '44444444-4444-4444-8444-444444444444', '66666666-6666-4666-8666-666666666666', '55555555-5555-4555-8555-555555555555');
+          `);
+        }
+      );
 
       // Run migrations 3 -> 4 -> 5 cleanly onto live legacy campaign data
-      await spawnSqlFile(dbUrl, mig3);
-      await spawnSqlFile(dbUrl, mig4);
-      await spawnSqlFile(dbUrl, mig5);
+      await spawnSqlFile(dbUrl, mig3, migTarget);
+      await spawnSqlFile(dbUrl, mig4, migTarget);
+      await spawnSqlFile(dbUrl, mig5, migTarget);
 
       // Verify campaign, participants, and pairs are preserved and linked to the promoted active Organizing Club
       const res = await pool.query(`

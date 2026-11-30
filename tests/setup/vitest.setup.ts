@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
+import { resetEnvCacheForTesting } from "../../src/lib/env";
+import { sanitizeAmbientTestEnvironment } from "./db-isolation-guard";
 
 if (!process.env.NODE_ENV) {
   Object.assign(process.env, { NODE_ENV: "test" });
@@ -13,9 +15,8 @@ fs.mkdirSync(appData, { recursive: true });
 process.env.LOCALAPPDATA = localAppData;
 process.env.APPDATA = appData;
 
-process.env.DATABASE_URL =
-  process.env.DATABASE_URL ??
-  "postgresql://postgres:postgres@127.0.0.1:51214/magnificate_unit?sslmode=disable";
+// Never inherit ambient host DATABASE_URL / SHADOW_DATABASE_URL / PG* variables.
+sanitizeAmbientTestEnvironment(process.env);
 process.env.APP_URL = process.env.APP_URL ?? "http://127.0.0.1:3100";
 process.env.SESSION_SECRET =
   process.env.SESSION_SECRET ??
@@ -29,3 +30,4 @@ process.env.LOG_LEVEL = "error";
 process.env.ENABLE_TEST_ENDPOINTS = "true";
 process.env.AUTH_RATE_LIMIT_MAX_ATTEMPTS = "5";
 process.env.AUTH_RATE_LIMIT_WINDOW_SECONDS = "60";
+resetEnvCacheForTesting();

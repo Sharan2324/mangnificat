@@ -11,8 +11,24 @@ import {
   type FestivalCountdownConfig,
 } from "@/lib/festival/days";
 import { formatIstDate } from "@/lib/format/date";
-import { canAccessEvent, hasPermission, hasRole, type AuthUserContext } from "@/lib/permissions/policy";
+import { logger } from "@/lib/logging/logger";
+import {
+  canAccessClubCommunityAndGallery,
+  canAccessEvent,
+  hasPermission,
+  hasRole,
+  requireClubCommunityAndGalleryAccess,
+  type AuthUserContext,
+} from "@/lib/permissions/policy";
 import { PERMISSIONS } from "@/lib/permissions/catalog";
+import {
+  DEFAULT_TREE_HERO_MODE,
+  SITE_TREE_HERO_MODE_SETTING_KEY,
+  parseTreeHeroMode,
+  type PublicTreeWishDto,
+  type TreeHeroMode,
+} from "@/lib/validation/tree-wish-schemas";
+import { getPublicTreeWishes } from "./tree-wish.service";
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -383,6 +399,8 @@ export async function getPublicEventBySlug(
       ? null
       : event.bannerMediaId;
 
+  const canViewMemberGallery = canAccessClubCommunityAndGallery(actor);
+
   return {
     id: event.id,
     slug: event.slug,
@@ -405,15 +423,19 @@ export async function getPublicEventBySlug(
     bannerMediaId: safeBannerMediaId,
     dayIst: formatIstDate(event.startsAt),
     scheduleItems: event.scheduleItems,
-    galleryItems: event.galleryItems,
+    galleryItems: canViewMemberGallery ? event.galleryItems : [],
   };
 }
 
-export async function listPublicGalleryItems(filters?: {
-  eventSlug?: string;
-  category?: string;
-  limit?: number;
-}) {
+export async function listClubGalleryItems(
+  actor: AuthUserContext | null | undefined,
+  filters?: {
+    eventSlug?: string;
+    category?: string;
+    limit?: number;
+  }
+) {
+  requireClubCommunityAndGalleryAccess(actor);
   const prisma = getPrisma();
   const rows = await prisma.galleryItem.findMany({
     where: {
@@ -475,7 +497,11 @@ export async function listPublicGalleryItems(filters?: {
   }));
 }
 
-export async function listPublicMemories(limit = 24) {
+export async function listClubMemories(
+  actor: AuthUserContext | null | undefined,
+  limit = 24
+) {
+  requireClubCommunityAndGalleryAccess(actor);
   const prisma = getPrisma();
   const rows = await prisma.memoryItem.findMany({
     where: {
@@ -634,11 +660,41 @@ export async function listPublicContentBlocks(
   });
 }
 
+export type Phase5AHomepageTreeMode = "legacy" | "2d";
+
+export function resolvePhase5AHomepageTreeMode(
+  rawValue: unknown
+): Phase5AHomepageTreeMode {
+  const parsed = parseTreeHeroMode(rawValue, DEFAULT_TREE_HERO_MODE);
+  return parsed === "2d" ? "2d" : "legacy";
+}
+
+export function resolveHomepageTreeMode(rawValue: unknown): TreeHeroMode {
+  return parseTreeHeroMode(rawValue, DEFAULT_TREE_HERO_MODE);
+}
+
+export async function getPublicTreeHeroMode(): Promise<TreeHeroMode> {
+  try {
+    const prisma = getPrisma();
+    const setting = await prisma.platformSetting.findFirst({
+      where: { key: SITE_TREE_HERO_MODE_SETTING_KEY, isPublic: true },
+      select: { value: true },
+    });
+    return resolveHomepageTreeMode(setting?.value);
+  } catch {
+    return "legacy";
+  }
+}
+
 export async function getPublicHomepageSnapshot(
   actor: AuthUserContext | null,
   now = new Date()
 ) {
-  const festivalDates = await getPublicFestivalDates();
+  const [festivalDates, treeHeroMode] = await Promise.all([
+    getPublicFestivalDates(),
+    getPublicTreeHeroMode(),
+  ]);
+  const canViewMemberSpaces = canAccessClubCommunityAndGallery(actor);
   const [
     events,
     galleryItems,
@@ -647,14 +703,26 @@ export async function getPublicHomepageSnapshot(
     scheduleItems,
     contentBlocks,
     musicConfig,
+    treeWishesResult,
   ] = await Promise.all([
     listPublicEventsDirectory(actor, { now }),
-    listPublicGalleryItems({ limit: 8 }),
-    listPublicMemories(6),
+    canViewMemberSpaces ? listClubGalleryItems(actor, { limit: 8 }) : Promise.resolve([]),
+    canViewMemberSpaces ? listClubMemories(actor, 6) : Promise.resolve([]),
     listPublicAnnouncements(now),
     listPublicScheduleItems({ now }),
     listPublicContentBlocks(now, festivalDates.startDate),
     getPublicMusicConfig(),
+    treeHeroMode === "2d" || treeHeroMode === "3d"
+      ? getPublicTreeWishes()
+          .then((wishes) => ({ wishes, error: false }))
+          .catch((err: unknown) => {
+            logger.warn("Unable to load public tree wishes for homepage", {
+              route: "/",
+              error: err,
+            });
+            return { wishes: [] as PublicTreeWishDto[], error: true };
+          })
+      : Promise.resolve({ wishes: [] as PublicTreeWishDto[], error: false }),
   ]);
 
   const countdown = getCountdownSnapshot(now, festivalDates.config);
@@ -675,5 +743,36 @@ export async function getPublicHomepageSnapshot(
     scheduleItems: scheduleItems.slice(0, 12),
     contentBlocks,
     musicConfig,
+    treeHeroMode,
+    treeWishes: treeWishesResult.wishes,
+    treeWishError: treeWishesResult.error,
+  };
+}
+
+export async function getPublicCountdownPageData(now = new Date()) {
+  const prisma = getPrisma();
+  const festivalDates = await getPublicFestivalDates();
+  const [musicConfig, publicEventCount, contentBlocks] = await Promise.all([
+    getPublicMusicConfig(),
+    prisma.event.count({
+      where: { publicationStatus: "PUBLISHED", visibility: "PUBLIC" },
+    }),
+    listPublicContentBlocks(now, festivalDates.startDate),
+  ]);
+
+  const countdown = getCountdownSnapshot(now, festivalDates.config);
+
+  return {
+    festivalDates,
+    countdown,
+    musicConfig,
+    publicEventCount,
+    highlightBlocks: contentBlocks.slice(0, 4).map((block) => ({
+      id: block.id,
+      section: block.section,
+      title: block.title,
+      subtitle: block.subtitle,
+      body: block.body,
+    })),
   };
 }

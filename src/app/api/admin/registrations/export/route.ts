@@ -29,7 +29,7 @@ export const GET = withApiHandler(
       status: 200,
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": 'attachment; filename="magnificate-registrations.csv"',
+        "Content-Disposition": 'attachment; filename="magnificat-registrations.csv"',
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "no-store",
         "x-request-id": requestId,
