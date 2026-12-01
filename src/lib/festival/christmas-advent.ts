@@ -18,8 +18,8 @@ export const CHRISTMAS_ADVENT_EVENTS: readonly ChristmasAdventEvent[] = [
   {
     day: 1,
     slug: "day-1",
-    unlockDateIst: "2026-12-01",
-    unlockLabel: "December 1, 2026",
+    unlockDateIst: "2026-12-02",
+    unlockLabel: "December 2, 2026",
     title: "Hang Your Star",
     letterHeading: "Hang Your Star",
     tagline: "Every star has a story",
@@ -34,21 +34,6 @@ export const CHRISTMAS_ADVENT_EVENTS: readonly ChristmasAdventEvent[] = [
     slug: "day-2",
     unlockDateIst: "2026-12-03",
     unlockLabel: "December 3, 2026",
-    title: "Christmas Campus Bingo",
-    letterHeading: "Christmas Campus Bingo",
-    tagline: "Teams. One festive face-off.",
-    paragraphs: [
-      "Ready for a little Christmas chaos? Teams will take on a series of fun challenges through numbered chits. Pick a chit, complete the task and earn points for your section.",
-      "Bring your teamwork, quick thinking and loudest cheers. The points will be counted and the winning section announced - so play fair and give it your best!",
-      "May the best section win!",
-    ],
-    signoff: "With festive excitement,",
-  },
-  {
-    day: 3,
-    slug: "day-3",
-    unlockDateIst: "2026-12-05",
-    unlockLabel: "December 5, 2026",
     title: "You Met Me at a ___ Time of the Year",
     letterHeading: "You Met Me at a ___ Time of the Year",
     tagline: "Some people become our favourite chapters.",
@@ -58,6 +43,21 @@ export const CHRISTMAS_ADVENT_EVENTS: readonly ChristmasAdventEvent[] = [
       "Share your picture on the website and caption on your social media with #DecemberToRemember and let the world know about a friendship worth celebrating!",
     ],
     signoff: "With love and nostalgia,",
+  },
+  {
+    day: 3,
+    slug: "day-3",
+    unlockDateIst: "2026-12-05",
+    unlockLabel: "December 5, 2026",
+    title: "Christmas Campus Bingo",
+    letterHeading: "Christmas Campus Bingo",
+    tagline: "Teams. One festive face-off.",
+    paragraphs: [
+      "Ready for a little Christmas chaos? Teams will take on a series of fun challenges through numbered chits. Pick a chit, complete the task and earn points for your section.",
+      "Bring your teamwork, quick thinking and loudest cheers. The points will be counted and the winning section announced - so play fair and give it your best!",
+      "May the best section win!",
+    ],
+    signoff: "With festive excitement,",
   },
   {
     day: 4,
@@ -157,7 +157,14 @@ export interface ChristmasAdventCalendarSnapshot {
   currentIstDate: string;
   serverNowMs: number;
   nextUnlockAtMs: number | null;
-  events: Array<ChristmasAdventEvent & { isUnlocked: boolean }>;
+  events: Array<{
+    day: number;
+    slug: string;
+    unlockDateIst: string;
+    unlockLabel: string;
+    title: string | null;
+    isUnlocked: boolean;
+  }>;
 }
 
 export function getChristmasAdventEventBySlug(
@@ -193,12 +200,20 @@ export function getChristmasAdventCalendarSnapshot(
   previewAllEvents = false
 ): ChristmasAdventCalendarSnapshot {
   const currentIstDate = formatIstDate(now);
-  const events = CHRISTMAS_ADVENT_EVENTS.map((event) => ({
-    ...event,
-    isUnlocked:
+  const events = CHRISTMAS_ADVENT_EVENTS.map((event) => {
+    const isUnlocked =
       previewAllEvents ||
-      (currentIstDate !== "" && currentIstDate >= event.unlockDateIst),
-  }));
+      (currentIstDate !== "" && currentIstDate >= event.unlockDateIst);
+
+    return {
+      day: event.day,
+      slug: event.slug,
+      unlockDateIst: event.unlockDateIst,
+      unlockLabel: event.unlockLabel,
+      title: isUnlocked ? event.title : null,
+      isUnlocked,
+    };
+  });
   const nextEvent = events.find((event) => !event.isUnlocked);
 
   return {

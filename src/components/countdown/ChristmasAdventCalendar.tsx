@@ -163,7 +163,7 @@ function AdventDoor({
             className={styles.doorButton}
             onClick={openDoor}
             disabled={opening}
-            aria-label={`Open Day ${event.day}: ${event.title}`}
+            aria-label={`Open Day ${event.day}: ${event.title ?? "event"}`}
             aria-busy={opening}
           >
             {doorFace}
@@ -175,8 +175,14 @@ function AdventDoor({
         )}
       </div>
       <h2 className={styles.eventTitle}>
-        <span className="sr-only">Day {event.day}: </span>
-        {event.title}
+        {event.isUnlocked ? (
+          <>
+            <span className="sr-only">Day {event.day}: </span>
+            {event.title}
+          </>
+        ) : (
+          <span className="sr-only">Day {event.day}: locked event</span>
+        )}
       </h2>
       <p className={styles.unlockStatus}>
         {event.isUnlocked
