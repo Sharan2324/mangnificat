@@ -3,7 +3,11 @@ import {
   participationStatusSchema,
   registrationStatusSchema,
 } from "./admin-schemas";
-import { eventStatusSchema, eventVisibilitySchema } from "./schemas";
+import {
+  eventStatusSchema,
+  eventVisibilitySchema,
+  strictIsoTimestampSchema,
+} from "./schemas";
 
 export const taskStatusSchema = z.enum([
   "PENDING",
@@ -22,10 +26,10 @@ export const clubUpdateEventSchema = z
     description: z.string().trim().min(10).max(10_000).optional(),
     category: z.string().trim().max(80).nullable().optional(),
     venue: z.string().trim().max(160).nullable().optional(),
-    startsAt: z.coerce.date().optional(),
-    endsAt: z.coerce.date().optional(),
-    registrationOpensAt: z.coerce.date().nullable().optional(),
-    registrationClosesAt: z.coerce.date().nullable().optional(),
+    startsAt: strictIsoTimestampSchema.optional(),
+    endsAt: strictIsoTimestampSchema.optional(),
+    registrationOpensAt: strictIsoTimestampSchema.nullable().optional(),
+    registrationClosesAt: strictIsoTimestampSchema.nullable().optional(),
     capacity: z.coerce.number().int().min(1).max(50_000).nullable().optional(),
     teamSizeMin: z.coerce.number().int().min(1).max(20).optional(),
     teamSizeMax: z.coerce.number().int().min(1).max(20).optional(),

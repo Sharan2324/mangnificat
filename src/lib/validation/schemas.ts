@@ -1,4 +1,43 @@
 import { z } from "zod";
+import {
+  isValidIsoTimestampWithExplicitOffset,
+  isValidIstDateString,
+  istDateStartUtc,
+} from "@/lib/format/date";
+
+export const strictIsoTimestampSchema = z.union([
+  z.date().refine((d) => Number.isFinite(d.getTime()), {
+    message: "Invalid timestamp",
+  }),
+  z
+    .string()
+    .trim()
+    .refine(isValidIsoTimestampWithExplicitOffset, {
+      message:
+        "Timestamp must be a valid ISO-8601 date/time with explicit timezone offset (Z or ±HH:MM)",
+    })
+    .transform((v) => new Date(v)),
+]);
+
+export const strictIstScheduleDateSchema = z.union([
+  z.date().refine((d) => Number.isFinite(d.getTime()), {
+    message: "Invalid schedule date",
+  }),
+  z
+    .string()
+    .trim()
+    .refine(
+      (v) =>
+        isValidIstDateString(v) || isValidIsoTimestampWithExplicitOffset(v),
+      {
+        message:
+          "Schedule date must be a valid YYYY-MM-DD calendar date or ISO timestamp with explicit timezone offset",
+      }
+    )
+    .transform((v) =>
+      isValidIstDateString(v) ? istDateStartUtc(v) : new Date(v)
+    ),
+]);
 
 export const passwordSchema = z
   .string()
@@ -117,10 +156,10 @@ export const createEventSchema = z
     description: z.string().trim().min(10).max(10_000),
     category: z.string().trim().max(80).optional(),
     venue: z.string().trim().max(160).optional(),
-    startsAt: z.coerce.date(),
-    endsAt: z.coerce.date(),
-    registrationOpensAt: z.coerce.date().optional(),
-    registrationClosesAt: z.coerce.date().optional(),
+    startsAt: strictIsoTimestampSchema,
+    endsAt: strictIsoTimestampSchema,
+    registrationOpensAt: strictIsoTimestampSchema.optional(),
+    registrationClosesAt: strictIsoTimestampSchema.optional(),
     capacity: z.coerce.number().int().min(1).max(50_000).optional(),
     teamSizeMin: z.coerce.number().int().min(1).max(20).default(1),
     teamSizeMax: z.coerce.number().int().min(1).max(20).default(1),

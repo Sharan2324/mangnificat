@@ -1,6 +1,10 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 import CountdownLoading from "@/app/countdown/loading";
 import { AnimationPreferenceProvider } from "@/components/branding/AnimationPreferenceProvider";
 import { shouldRenderBootScreenForPath } from "@/components/branding/InitialBootScreen";
@@ -34,15 +38,6 @@ function renderDedicatedCountdown(
           endDate: config.endDate,
           config,
         },
-        musicConfig: {
-          configured: false,
-          audioUrl: null,
-          title: null,
-          artist: null,
-          caption: null,
-        },
-        publicEventCount: 3,
-        highlightBlocks: [],
       })
     )
   );
@@ -145,13 +140,13 @@ describe("Magnificat 2026 Dedicated Countdown Page (/countdown)", () => {
 
     expect(beforeHtml).toContain("<h1");
     expect(beforeHtml).toContain("Countdown to Magnificat 2026");
-    expect(beforeHtml).toContain("Opening time pending official confirmation");
-    expect(beforeHtml).toContain('href="/"');
-    expect(beforeHtml).toContain('href="/events"');
-    expect(beforeHtml).toContain('href="/schedule"');
-    expect(beforeHtml).toContain('href="/announcements"');
+    expect(beforeHtml).toContain(
+      "Festival window starts Dec 1 IST (opening ceremony hour configurable)"
+    );
     expect(beforeHtml).not.toContain('href="/community"');
     expect(beforeHtml).not.toContain('href="/gallery"');
+    expect(beforeHtml).not.toContain('href="/schedule"');
+    expect(beforeHtml).not.toContain('href="/announcements"');
     expect(beforeHtml).not.toContain("Magnificate");
 
     const confirmedConfig = resolveAuthoritativeFestivalConfig({

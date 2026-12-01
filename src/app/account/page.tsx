@@ -17,31 +17,35 @@ export default async function AccountPage() {
   const { user } = auth;
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-bold text-slate-900">Account Session</h1>
-        <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+    <div className="account-session space-y-6">
+      <section className="winter-glass-panel rounded-2xl p-6 sm:p-8">
+        <p className="portal-eyebrow">Magnificat · Secure profile</p>
+        <h1 className="portal-title">
+          {user.roles.includes("ADMIN") ? "Administrator Account" : "Account Session"}
+        </h1>
+        <p className="portal-subtitle">Your identity and access for the Christmas celebration.</p>
+        <dl className="mt-6 grid gap-4 sm:grid-cols-2">
           <div>
-            <dt className="font-medium text-slate-600">Name</dt>
-            <dd className="text-slate-900">{user.name}</dd>
+            <dt className="portal-field-label">Name</dt>
+            <dd className="portal-field-value">{user.name}</dd>
           </div>
           <div>
-            <dt className="font-medium text-slate-600">Email</dt>
-            <dd className="text-slate-900">{user.email}</dd>
+            <dt className="portal-field-label">Email</dt>
+            <dd className="portal-field-value break-all">{user.email}</dd>
           </div>
           <div>
-            <dt className="font-medium text-slate-600">Roles</dt>
-            <dd className="text-slate-900">{user.roles.join(", ")}</dd>
+            <dt className="portal-field-label">Roles</dt>
+            <dd className="portal-field-value">{user.roles.join(", ")}</dd>
           </div>
           <div>
-            <dt className="font-medium text-slate-600">Account Status</dt>
-            <dd className="text-slate-900">{user.status}</dd>
+            <dt className="portal-field-label">Account Status</dt>
+            <dd className="mt-1 inline-flex rounded-full border border-emerald-700/25 bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-900">{user.status}</dd>
           </div>
         </dl>
       </section>
 
-      <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-base font-semibold text-slate-900">
+      <section className="winter-glass-panel rounded-2xl p-6 sm:p-8">
+        <h2 className="portal-section-title">
           Effective Permissions ({user.permissions.size})
         </h2>
         <ul className="mt-3 flex flex-wrap gap-2">
@@ -50,7 +54,7 @@ export default async function AccountPage() {
             .map((perm) => (
               <li
                 key={perm}
-                className="rounded bg-slate-100 px-2.5 py-1 font-mono text-xs text-slate-800"
+                className="permission-chip rounded-full px-3 py-1.5 font-mono text-xs"
               >
                 {perm}
               </li>

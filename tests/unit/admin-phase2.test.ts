@@ -7,7 +7,6 @@ import {
 } from "@/lib/permissions/catalog";
 import { buildCsvDocument, sanitizeCsvCell } from "@/lib/security/csv";
 import {
-  createAnnouncementSchema,
   createScheduleItemSchema,
   createTreasureHuntClueSchema,
   parseUuidParam,
@@ -90,15 +89,6 @@ describe("Phase 2 Admin Unit Tests", () => {
     ).toBe(true);
 
     expect(
-      createAnnouncementSchema.safeParse({
-        title: "Bad window",
-        body: "Starts after end time",
-        publishAt: "2026-12-10T10:00:00Z",
-        expiresAt: "2026-12-09T10:00:00Z",
-      }).success
-    ).toBe(false);
-
-    expect(
       upsertPlatformSettingSchema.safeParse({
         key: "oversized.key",
         category: "test",
@@ -111,7 +101,6 @@ describe("Phase 2 Admin Unit Tests", () => {
     const adminPerms = new Set(DEFAULT_ROLE_PERMISSIONS.ADMIN);
     expect(adminPerms.has(PERMISSIONS.SCHEDULE_MANAGE)).toBe(true);
     expect(adminPerms.has(PERMISSIONS.SECRET_SANTA_MANAGE)).toBe(true);
-    expect(adminPerms.has(PERMISSIONS.ANNOUNCEMENTS_MANAGE)).toBe(true);
     expect(adminPerms.has(PERMISSIONS.CONTENT_MANAGE)).toBe(true);
 
     const privilegedPerms = [
@@ -119,7 +108,6 @@ describe("Phase 2 Admin Unit Tests", () => {
       PERMISSIONS.SECRET_SANTA_MANAGE,
       PERMISSIONS.GALLERY_MODERATE,
       PERMISSIONS.MEMORIES_MODERATE,
-      PERMISSIONS.ANNOUNCEMENTS_MANAGE,
       PERMISSIONS.CONTENT_MANAGE,
       PERMISSIONS.PARTICIPATION_READ,
     ];

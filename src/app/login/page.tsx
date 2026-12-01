@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { getCurrentAuthContext } from "@/lib/auth/session";
@@ -20,19 +21,43 @@ export default async function LoginPage({
 
   const auth = await getCurrentAuthContext().catch(() => null);
   if (auth) {
-    redirect(nextPath ?? "/account");
+    const destination =
+      nextPath ??
+      (auth.user.roles.includes("ADMIN")
+        ? "/admin"
+        : auth.user.roles.includes("CLUB_MEMBER")
+          ? "/"
+          : "/account");
+    redirect(destination);
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-4">
-      <h1 id="login-heading" className="text-2xl font-bold text-slate-900">
-        Sign in to Magnificat
-      </h1>
-      <p className="text-sm text-slate-700">
-        Public festival browsing requires no sign-in. Portal login is restricted
-        to invited Club Member and Administrator accounts.
-      </p>
-      <LoginForm nextPath={nextPath} />
-    </div>
+    <section className="login-page" aria-labelledby="login-heading">
+      <div className="login-page__topline">
+        <Link href="/" className="login-back-link">
+          <span aria-hidden="true">←</span> Back to home
+        </Link>
+        <p>MAGNIFICAT · LETTERS FROM CHRISTMAS</p>
+      </div>
+      <div className="login-card">
+        <div className="login-card__story">
+          <span className="login-card__star" aria-hidden="true">✦</span>
+          <p className="login-card__eyebrow">Christ Music Society</p>
+          <h1 id="login-heading">Welcome home, CMS family.</h1>
+          <p className="login-card__message">
+            Sign in to continue your Christmas story, share a memory, and take
+            part in this year&apos;s celebration.
+          </p>
+          <p className="login-card__note">
+            Portal access is for invited Club Members and Administrators.
+          </p>
+        </div>
+        <div className="login-card__form">
+          <h2 id="login-form-heading">Sign in to Magnificat</h2>
+          <p>Use your invited college or administrator account.</p>
+          <LoginForm nextPath={nextPath} />
+        </div>
+      </div>
+    </section>
   );
 }

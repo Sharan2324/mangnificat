@@ -4,6 +4,8 @@ import {
   clubMemberTypeSchema,
   eventStatusSchema,
   eventVisibilitySchema,
+  strictIsoTimestampSchema,
+  strictIstScheduleDateSchema,
 } from "./schemas";
 
 const uuidSchema = z.string().uuid();
@@ -43,10 +45,10 @@ export const updateEventSchema = z
     description: z.string().trim().min(10).max(10_000).optional(),
     category: z.string().trim().max(80).nullable().optional(),
     venue: z.string().trim().max(160).nullable().optional(),
-    startsAt: z.coerce.date().optional(),
-    endsAt: z.coerce.date().optional(),
-    registrationOpensAt: z.coerce.date().nullable().optional(),
-    registrationClosesAt: z.coerce.date().nullable().optional(),
+    startsAt: strictIsoTimestampSchema.optional(),
+    endsAt: strictIsoTimestampSchema.optional(),
+    registrationOpensAt: strictIsoTimestampSchema.nullable().optional(),
+    registrationClosesAt: strictIsoTimestampSchema.nullable().optional(),
     capacity: z.coerce.number().int().min(1).max(50_000).nullable().optional(),
     teamSizeMin: z.coerce.number().int().min(1).max(20).optional(),
     teamSizeMax: z.coerce.number().int().min(1).max(20).optional(),
@@ -102,7 +104,7 @@ export const upsertEventAssignmentSchema = z.object({
 export const createScheduleItemSchema = z
   .object({
     eventId: z.string().uuid().nullable().optional(),
-    dayDate: z.coerce.date(),
+    dayDate: strictIstScheduleDateSchema,
     startTime: time24HourSchema,
     endTime: time24HourSchema,
     title: z.string().trim().min(2).max(160),
@@ -120,7 +122,7 @@ export const createScheduleItemSchema = z
 export const updateScheduleItemSchema = z
   .object({
     eventId: z.string().uuid().nullable().optional(),
-    dayDate: z.coerce.date().optional(),
+    dayDate: strictIstScheduleDateSchema.optional(),
     startTime: time24HourSchema.optional(),
     endTime: time24HourSchema.optional(),
     title: z.string().trim().min(2).max(160).optional(),
@@ -360,48 +362,6 @@ export const updateMemoryItemSchema = z.object({
   moderationStatus: moderationStatusSchema.optional(),
   isFeatured: z.boolean().optional(),
 });
-
-export const createAnnouncementSchema = z
-  .object({
-    title: z.string().trim().min(2).max(160),
-    body: z.string().trim().min(5).max(5000),
-    priority: z.enum(["NORMAL", "IMPORTANT", "URGENT"]).default("NORMAL"),
-    audience: z
-      .enum(["PUBLIC", "STUDENTS", "CLUB_MEMBERS", "ALL_INTERNAL"])
-      .default("PUBLIC"),
-    status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).default("DRAFT"),
-    pinned: z.boolean().default(false),
-    publishAt: z.coerce.date().nullable().optional(),
-    expiresAt: z.coerce.date().nullable().optional(),
-  })
-  .refine(
-    (d) => !d.publishAt || !d.expiresAt || d.expiresAt > d.publishAt,
-    {
-      message: "Expiration time must be after publish time",
-      path: ["expiresAt"],
-    }
-  );
-
-export const updateAnnouncementSchema = z
-  .object({
-    title: z.string().trim().min(2).max(160).optional(),
-    body: z.string().trim().min(5).max(5000).optional(),
-    priority: z.enum(["NORMAL", "IMPORTANT", "URGENT"]).optional(),
-    audience: z
-      .enum(["PUBLIC", "STUDENTS", "CLUB_MEMBERS", "ALL_INTERNAL"])
-      .optional(),
-    status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional(),
-    pinned: z.boolean().optional(),
-    publishAt: z.coerce.date().nullable().optional(),
-    expiresAt: z.coerce.date().nullable().optional(),
-  })
-  .refine(
-    (d) => !d.publishAt || !d.expiresAt || d.expiresAt > d.publishAt,
-    {
-      message: "Expiration time must be after publish time",
-      path: ["expiresAt"],
-    }
-  );
 
 export const createContentBlockSchema = z.object({
   key: keyIdentifierSchema,

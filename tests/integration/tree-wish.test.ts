@@ -90,7 +90,6 @@ function makeAdmin(id: string): AuthUserContext {
     permissions: new Set([
       "users.read",
       "audit.read",
-      "community.moderate",
       "settings.manage",
     ]),
   });

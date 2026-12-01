@@ -104,8 +104,6 @@ export async function getClubMemberDashboard(actor: AuthUserContext) {
     .filter((a) => a.isActive && a.canTrackParticipation)
     .map((a) => a.eventId);
 
-  const now = new Date();
-
   const [
     responsibilities,
     assignedEvents,
@@ -114,7 +112,6 @@ export async function getClubMemberDashboard(actor: AuthUserContext) {
     participationCount,
     gallerySubmitted,
     memoriesSubmitted,
-    announcements,
     recentLogs,
   ] = await Promise.all([
     prisma.memberResponsibility.findMany({
@@ -182,27 +179,6 @@ export async function getClubMemberDashboard(actor: AuthUserContext) {
       where: { authorId: actor.id },
       _count: { _all: true },
     }),
-    prisma.announcement.findMany({
-      where: {
-        status: "PUBLISHED",
-        audience: { in: ["CLUB_MEMBERS", "ALL_INTERNAL", "PUBLIC"] },
-        AND: [
-          { OR: [{ publishAt: null }, { publishAt: { lte: now } }] },
-          { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
-        ],
-      },
-      orderBy: [{ pinned: "desc" }, { createdAt: "desc" }],
-      take: 5,
-      select: {
-        id: true,
-        title: true,
-        priority: true,
-        audience: true,
-        pinned: true,
-        publishAt: true,
-        createdAt: true,
-      },
-    }),
     prisma.auditLog.findMany({
       where: { actorUserId: actor.id },
       orderBy: { createdAt: "desc" },
@@ -260,7 +236,6 @@ export async function getClubMemberDashboard(actor: AuthUserContext) {
       gallery: gallerySubmitted,
       memories: memoriesSubmitted,
     },
-    announcements,
     recentActivity: recentLogs,
   };
 }
@@ -1790,56 +1765,6 @@ export async function submitMemoryByClubMember(input: {
     );
 
     return item;
-  });
-}
-
-// ============================================================================
-// 7. Internal Announcements (Club Member Read View)
-// ============================================================================
-
-export async function listInternalAnnouncementsForClubMember(
-  actor: AuthUserContext
-) {
-  requireOrganizingClubMember(actor);
-  const prisma = getPrisma();
-  const now = new Date();
-
-  const items = await prisma.announcement.findMany({
-    where: {
-      status: "PUBLISHED",
-      audience: { in: ["CLUB_MEMBERS", "ALL_INTERNAL", "PUBLIC"] },
-      AND: [
-        { OR: [{ publishAt: null }, { publishAt: { lte: now } }] },
-        { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
-      ],
-    },
-    orderBy: [{ pinned: "desc" }, { createdAt: "desc" }],
-    take: 100,
-    select: {
-      id: true,
-      title: true,
-      body: true,
-      priority: true,
-      audience: true,
-      pinned: true,
-      publishAt: true,
-      expiresAt: true,
-      createdAt: true,
-      createdBy: { select: { id: true, name: true } },
-    },
-  });
-
-  const priorityRank: Record<string, number> = {
-    URGENT: 0,
-    IMPORTANT: 1,
-    NORMAL: 2,
-  };
-
-  return items.sort((a, b) => {
-    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-    const rankDiff = (priorityRank[a.priority] ?? 9) - (priorityRank[b.priority] ?? 9);
-    if (rankDiff !== 0) return rankDiff;
-    return b.createdAt.getTime() - a.createdAt.getTime();
   });
 }
 

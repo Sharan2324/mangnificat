@@ -30,7 +30,7 @@ async function assertAccessibleAndNoHorizontalOverflow(page: Page) {
 }
 
 test.describe("Phase 2 Complete Admin Portal End-to-End", () => {
-  test("admin navigates portal, manages events, schedule, secret santa, announcements, settings & audit logs with full a11y", async ({
+  test("admin navigates portal, manages events, schedule, secret santa, settings & audit logs with full a11y", async ({
     page,
   }, testInfo) => {
     const isMobile = testInfo.project.name.includes("mobile");
@@ -122,23 +122,6 @@ test.describe("Phase 2 Complete Admin Portal End-to-End", () => {
 
     await expect(page.getByRole("status")).toContainText(santaTitle);
     await assertAccessibleAndNoHorizontalOverflow(page);
-
-    // 5. Announcements module: publish notice
-    await navigateAdminModule(page, isMobile, "Announcements");
-    await expect(page).toHaveURL(/\/admin\/announcements$/);
-    await expect(
-      page.getByRole("button", { name: "Save announcement" })
-    ).toBeEnabled();
-
-    const noticeTitle = `Gates Open ${uniqueSuffix}`;
-    await page.getByLabel("Headline").fill(noticeTitle);
-    await page
-      .getByLabel("Announcement message")
-      .fill("Student gates open 30 minutes prior to the opening procession.");
-    await page.getByRole("button", { name: "Save announcement" }).click();
-
-    await expect(page.getByRole("status")).toContainText("Announcement saved");
-    await expect(page.locator("table")).toContainText(noticeTitle);
 
     // 6. Platform Settings module: upsert a setting
     await navigateAdminModule(page, isMobile, "Platform Settings");

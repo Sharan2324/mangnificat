@@ -55,7 +55,7 @@ export function CmsLogoMark({
         loading="eager"
         className="h-8 w-8 shrink-0 object-contain sm:h-9 sm:w-9"
       />
-      <span className="hidden pr-1 text-xs font-semibold tracking-wide text-[#54182F] sm:inline">
+      <span className="pr-1 text-xs font-semibold tracking-wide text-[#54182F]">
         CMS
       </span>
     </Link>

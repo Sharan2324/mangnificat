@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BackgroundMusicControl } from "@/components/public/BackgroundMusicControl";
 import { ChristmasGalleryTree } from "@/components/public/ChristmasGalleryTree";
 import { SantaCompanion } from "@/components/public/StorybookArt";
 import { getCurrentAuthContext } from "@/lib/auth/session";
 import { isTestEndpointsEnabled } from "@/lib/env";
 import { canAccessClubCommunityAndGallery } from "@/lib/permissions/policy";
 import {
-  getPublicMusicConfig,
   listClubGalleryItems,
   listClubMemories,
 } from "@/server/services/public-site.service";
@@ -57,10 +55,9 @@ export default async function ClubGalleryPage({
       : undefined;
   const category = sp.category?.trim() || undefined;
 
-  const [items, memories, musicConfig] = await Promise.all([
+  const [items, memories] = await Promise.all([
     listClubGalleryItems(auth.user, { eventSlug, category }),
     listClubMemories(auth.user, 12),
-    getPublicMusicConfig(),
   ]);
 
   const categories = Array.from(
@@ -127,8 +124,6 @@ export default async function ClubGalleryPage({
       </section>
 
       <ChristmasGalleryTree items={items} />
-
-      <BackgroundMusicControl config={musicConfig} />
 
       {memories.length > 0 && (
         <section className="space-y-4 rounded-2xl border border-[#D6B477] bg-[#F7ECDC] p-6 shadow-sm">

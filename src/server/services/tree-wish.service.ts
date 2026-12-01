@@ -8,8 +8,8 @@ import {
 } from "@/lib/errors/app-error";
 import {
   type AuthUserContext,
-  canAccessClubCommunityAndGallery,
-  requireClubCommunityAndGalleryAccess,
+  canSubmitTreeWish,
+  requireTreeWishSubmissionAccess,
   requireRole,
 } from "@/lib/permissions/policy";
 import {
@@ -96,7 +96,7 @@ export async function getMyWishStatus(
   }
 
   const prisma = getPrisma();
-  const isEligible = canAccessClubCommunityAndGallery(actor);
+  const isEligible = canSubmitTreeWish(actor);
 
   const existing = await prisma.treeWish.findUnique({
     where: { authorId: actor.id },
@@ -145,7 +145,7 @@ export async function getMyWishStatus(
 }
 
 // ============================================================================
-// Submit wish (auth + club-community eligibility required)
+// Submit wish (auth + active club membership required)
 // ============================================================================
 
 export async function submitTreeWish(input: {
@@ -155,8 +155,8 @@ export async function submitTreeWish(input: {
   ipAddress?: string | null;
   userAgent?: string | null;
 }): Promise<PublicTreeWishDto> {
-  // Authorization: ADMIN or active organizing-club CLUB_MEMBER
-  const authorized = requireClubCommunityAndGalleryAccess(input.actor);
+  // Authorization: ADMIN or active CLUB_MEMBER membership in any active club.
+  const authorized = requireTreeWishSubmissionAccess(input.actor);
 
   // Rate limit: max 5 attempts per 10 minutes (the user can only submit once,
   // so this protects against repeated failed attempts hitting the DB)

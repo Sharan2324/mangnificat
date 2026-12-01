@@ -6,7 +6,17 @@ import {
   ConflictError,
   NotFoundError,
 } from "@/lib/errors/app-error";
-import { formatIstDate } from "@/lib/format/date";
+import {
+  FESTIVAL_END_DATE,
+  FESTIVAL_START_DATE,
+  resolveAuthoritativeFestivalConfig,
+} from "@/lib/festival/days";
+import {
+  formatIstDate,
+  isValidIstDateString,
+  istDateStartUtc,
+  istNextDateStartUtc,
+} from "@/lib/format/date";
 import { PERMISSIONS } from "@/lib/permissions/catalog";
 import {
   type AuthUserContext,
@@ -71,10 +81,6 @@ export async function listScheduleItemsAdmin(
   });
 }
 
-const DEFAULT_FESTIVAL_START = "2026-12-01";
-const DEFAULT_FESTIVAL_END = "2026-12-12";
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
 async function validateScheduleSlot(
   tx: Prisma.TransactionClient,
   params: {
@@ -89,35 +95,34 @@ async function validateScheduleSlot(
     throw new BadRequestError("End time must be later than start time");
   }
 
-  let startBound = DEFAULT_FESTIVAL_START;
-  let endBound = DEFAULT_FESTIVAL_END;
-
   const setting = await tx.platformSetting.findUnique({
     where: { key: "event.festival_dates" },
     select: { value: true },
   });
-  if (setting && typeof setting.value === "object" && setting.value !== null) {
-    const val = setting.value as Record<string, unknown>;
-    if (
-      typeof val.startDate === "string" &&
-      ISO_DATE_RE.test(val.startDate) &&
-      typeof val.endDate === "string" &&
-      ISO_DATE_RE.test(val.endDate) &&
-      val.endDate >= val.startDate
-    ) {
-      startBound = val.startDate;
-      endBound = val.endDate;
-    }
-  }
+  const festivalConfig = resolveAuthoritativeFestivalConfig({
+    dbSettingValue: setting?.value,
+    hasDbSettingRow: Boolean(setting),
+  });
+  const startBound = festivalConfig.isValid
+    ? festivalConfig.startDate
+    : FESTIVAL_START_DATE;
+  const endBound = festivalConfig.isValid
+    ? festivalConfig.endDate
+    : FESTIVAL_END_DATE;
 
   const istDate = formatIstDate(params.dayDate);
-  if (!istDate || istDate < startBound || istDate > endBound) {
+  if (
+    !isValidIstDateString(istDate) ||
+    istDate < startBound ||
+    istDate > endBound
+  ) {
     throw new BadRequestError(
       `Schedule date (${istDate || "invalid"}) must fall within the festival window (${startBound} to ${endBound} IST)`
     );
   }
 
-  const canonicalDayDate = new Date(`${istDate}T00:00:00.000+05:30`);
+  const canonicalDayDate = istDateStartUtc(istDate);
+  const nextDayStart = istNextDateStartUtc(istDate);
 
   // Serialize concurrent schedule writes to guarantee same-venue overlap detection
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(9402027)`;
@@ -125,14 +130,12 @@ async function validateScheduleSlot(
   const trimmedVenue = params.venue?.trim();
   if (trimmedVenue) {
     const normalizedVenue = trimmedVenue.toLowerCase();
-    const dayWindowStart = new Date(canonicalDayDate.getTime() - 24 * 60 * 60 * 1000);
-    const dayWindowEnd = new Date(canonicalDayDate.getTime() + 24 * 60 * 60 * 1000);
 
     const candidates = await tx.scheduleItem.findMany({
       where: {
         ...(params.existingId ? { id: { not: params.existingId } } : {}),
         venue: { not: null },
-        dayDate: { gte: dayWindowStart, lte: dayWindowEnd },
+        dayDate: { gte: canonicalDayDate, lt: nextDayStart },
       },
       select: {
         id: true,

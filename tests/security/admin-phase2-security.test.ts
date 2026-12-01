@@ -46,7 +46,6 @@ import { GET as santaPairsGet } from "@/app/api/admin/secret-santa/[id]/pairs/ro
 import { GET as huntGet } from "@/app/api/admin/treasure-hunt/route";
 import { GET as galleryGet } from "@/app/api/admin/gallery/route";
 import { GET as memoriesGet } from "@/app/api/admin/memories/route";
-import { GET as announcementsGet } from "@/app/api/admin/announcements/route";
 import { GET as contentGet } from "@/app/api/admin/content/route";
 import {
   GET as settingsGet,
@@ -172,11 +171,6 @@ describe("Phase 2 Admin Authorization & Privacy Boundaries", () => {
       () => huntGet(getRequest("http://127.0.0.1:3100/api/admin/treasure-hunt"), {}),
       () => galleryGet(getRequest("http://127.0.0.1:3100/api/admin/gallery"), {}),
       () => memoriesGet(getRequest("http://127.0.0.1:3100/api/admin/memories"), {}),
-      () =>
-        announcementsGet(
-          getRequest("http://127.0.0.1:3100/api/admin/announcements"),
-          {}
-        ),
       () => contentGet(getRequest("http://127.0.0.1:3100/api/admin/content"), {}),
       () => settingsGet(getRequest("http://127.0.0.1:3100/api/admin/settings"), {}),
       () =>

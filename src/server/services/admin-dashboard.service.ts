@@ -28,8 +28,6 @@ export async function getAdminDashboardOverview(actor: AuthUserContext) {
     pendingLetters,
     pendingGallery,
     pendingMemories,
-    publishedAnnouncements,
-    publishedContentBlocks,
     secretSantaCampaigns,
     treasureHunts,
     recentAuditLogs,
@@ -69,8 +67,6 @@ export async function getAdminDashboardOverview(actor: AuthUserContext) {
     prisma.unsentLetter.count({ where: { moderationStatus: "PENDING" } }),
     prisma.galleryItem.count({ where: { moderationStatus: "PENDING" } }),
     prisma.memoryItem.count({ where: { moderationStatus: "PENDING" } }),
-    prisma.announcement.count({ where: { status: "PUBLISHED" } }),
-    prisma.publicContentBlock.count({ where: { isPublished: true } }),
     prisma.secretSantaCampaign.count(),
     prisma.treasureHuntConfig.count(),
     prisma.auditLog.findMany({
@@ -132,10 +128,6 @@ export async function getAdminDashboardOverview(actor: AuthUserContext) {
       pendingGallery,
       pendingMemories,
       totalPending: pendingLetters + pendingGallery + pendingMemories,
-    },
-    community: {
-      publishedAnnouncements,
-      publishedContentBlocks,
     },
     activities: {
       secretSantaCampaigns,

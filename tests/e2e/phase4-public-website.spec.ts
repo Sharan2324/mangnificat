@@ -17,7 +17,7 @@ async function assertAccessibleCleanPage(page: Page, pageErrors: string[]) {
 }
 
 test.describe("Phase 4 Public Website & Student Experience", () => {
-  test("visitors browse homepage, countdown, 7 keepsakes, themed /events/[slug], gallery, schedule, and announcements without login while strict privacy holds", async ({
+  test("visitors browse homepage, countdown, themed /events/[slug], gallery, and schedule without login while strict privacy holds", async ({
     browser,
   }, testInfo) => {
     test.setTimeout(180_000);
@@ -44,8 +44,6 @@ test.describe("Phase 4 Public Website & Student Experience", () => {
     const draftSlotTitle = `Hidden Draft Slot ${unique}`;
     const clubSlotTitle = `Internal Ops Slot ${unique}`;
 
-    const publicNoticeTitle = `Public Quad Lighting ${unique}`;
-    const internalNoticeTitle = `Club Only Roster Notice ${unique}`;
 
     const unlockedHighlightTitle = `Festive Highlights ${unique}`;
     const lockedFutureBlockTitle = `Locked Day 5 Reveal ${unique}`;
@@ -301,38 +299,6 @@ test.describe("Phase 4 Public Website & Student Experience", () => {
         ).status()
       ).toBe(201);
 
-      // Announcements: 1 public published vs 1 internal CLUB_MEMBERS published
-      expect(
-        (
-          await adminContext.request.post("/api/admin/announcements", {
-            headers: { "X-Requested-With": "fetch" },
-            data: {
-              title: publicNoticeTitle,
-              body: "Welcome to Magnificat 2026! Gates open at 5:30 PM IST.",
-              priority: "IMPORTANT",
-              audience: "PUBLIC",
-              status: "PUBLISHED",
-              pinned: true,
-            },
-          })
-        ).status()
-      ).toBe(201);
-
-      expect(
-        (
-          await adminContext.request.post("/api/admin/announcements", {
-            headers: { "X-Requested-With": "fetch" },
-            data: {
-              title: internalNoticeTitle,
-              body: "Backstage volunteer shift instructions — internal only.",
-              priority: "URGENT",
-              audience: "CLUB_MEMBERS",
-              status: "PUBLISHED",
-            },
-          })
-        ).status()
-      ).toBe(201);
-
       // Content blocks: 1 unlocked highlight + 1 future Day 5 reveal (locked on Nov 27)
       expect(
         (
@@ -432,7 +398,6 @@ test.describe("Phase 4 Public Website & Student Experience", () => {
       await expect(page.getByText(draftTitle)).toHaveCount(0);
       await expect(page.getByText(approvedPrivatePhotoTitle)).toHaveCount(0);
       await expect(page.getByText(pendingPhotoTitle)).toHaveCount(0);
-      await expect(page.getByText(internalNoticeTitle)).toHaveCount(0);
       await expect(page.getByText(lockedFutureBlockTitle)).toHaveCount(0);
       await expect(
         page.getByRole("button", { name: /upload/i })
@@ -493,23 +458,8 @@ test.describe("Phase 4 Public Website & Student Experience", () => {
       await expect(page.getByText(publicSlotTitle).first()).toBeVisible();
       await assertAccessibleCleanPage(page, pageErrors);
 
-      // E. Public Announcements & Highlights (/announcements)
-      await page.goto("/announcements");
-      await expect(
-        page.getByRole("heading", { name: /Public Announcements & Highlights/i })
-      ).toBeVisible();
-      await expect(page.getByText(publicNoticeTitle).first()).toBeVisible();
-      await expect(page.getByText(unlockedHighlightTitle).first()).toBeVisible();
-      await expect(page.getByText(internalNoticeTitle)).toHaveCount(0);
-      await expect(page.getByText(lockedFutureBlockTitle)).toHaveCount(0);
-      await assertAccessibleCleanPage(page, pageErrors);
-
       // F. Read-only Public JSON Endpoints Return HTTP 200 Without Auth & Never Leak Private or Club-Only Items
-      for (const apiPath of [
-        "/api/public/overview",
-        "/api/public/schedule",
-        "/api/public/announcements",
-      ]) {
+      for (const apiPath of ["/api/public/overview", "/api/public/schedule"]) {
         const res = await guestContext.request.get(apiPath);
         expect(res.status()).toBe(200);
         const raw = await res.text();
@@ -520,7 +470,6 @@ test.describe("Phase 4 Public Website & Student Experience", () => {
         expect(raw).not.toContain(pendingPhotoTitle);
         expect(raw).not.toContain(draftSlotTitle);
         expect(raw).not.toContain(clubSlotTitle);
-        expect(raw).not.toContain(internalNoticeTitle);
         expect(raw).not.toContain(lockedFutureBlockTitle);
       }
 
@@ -528,7 +477,6 @@ test.describe("Phase 4 Public Website & Student Experience", () => {
       for (const protectedApi of [
         "/api/gallery",
         "/api/public/gallery",
-        "/api/community/posts",
       ]) {
         expect((await guestContext.request.get(protectedApi)).status()).toBe(401);
       }

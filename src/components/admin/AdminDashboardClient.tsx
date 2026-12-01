@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { AdminInvitePanel } from "@/components/admin/AdminInvitePanel";
 import { formatIstDateTime } from "@/lib/format/date";
-import { ResponsiveTable, StatusBanner, apiFetch } from "./admin-ui";
+import { StatusBanner, apiFetch } from "./admin-ui";
 
 interface DashboardOverview {
   users: {
@@ -36,7 +36,6 @@ interface DashboardOverview {
     pendingMemories: number;
     totalPending: number;
   };
-  community: { publishedAnnouncements: number; publishedContentBlocks: number };
   activities: { secretSantaCampaigns: number; treasureHunts: number };
   recentAuditLogs: Array<{
     id: string;
@@ -129,11 +128,12 @@ export function AdminDashboardClient({
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="admin-dashboard space-y-6">
+      <div className="winter-glass-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl p-6 sm:p-7">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Admin Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-700">
+          <p className="portal-eyebrow">Magnificat 2026 · Administrator Portal</p>
+          <h1 className="portal-title">Admin Dashboard</h1>
+          <p className="portal-subtitle mt-1">
             Live database metrics and operations hub for Magnificat (December 1–12, 2026).
           </p>
         </div>
@@ -141,7 +141,7 @@ export function AdminDashboardClient({
           type="button"
           disabled={loading}
           onClick={refresh}
-          className="inline-flex min-h-11 items-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100 disabled:opacity-60"
+          className="portal-action inline-flex min-h-11 items-center rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-60"
         >
           {loading ? "Refreshing..." : "Refresh metrics"}
         </button>
@@ -150,7 +150,7 @@ export function AdminDashboardClient({
       <StatusBanner error={error} success={success} />
 
       <section aria-labelledby="dashboard-metrics-heading" className="space-y-3">
-        <h2 id="dashboard-metrics-heading" className="text-lg font-semibold text-slate-900">
+        <h2 id="dashboard-metrics-heading" className="portal-section-title">
           Platform Metrics
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -158,58 +158,54 @@ export function AdminDashboardClient({
             <Link
               key={card.label}
               href={card.href}
-              className="block rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-slate-400"
+              className="winter-glass-card block rounded-2xl p-4 transition-transform hover:-translate-y-0.5"
             >
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+              <p className="portal-eyebrow text-xs">
                 {card.label}
               </p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">
+              <p className="mt-1 text-3xl font-bold text-[#481b2b]">
                 {card.value}
               </p>
-              <p className="mt-1 text-xs text-slate-700">{card.detail}</p>
+              <p className="mt-1 text-xs text-[#684b52]">{card.detail}</p>
             </Link>
           ))}
         </div>
       </section>
 
-      <ResponsiveTable
-        caption="Recent Administrative Audit Activity"
-        rows={overview.recentAuditLogs}
-        rowKey={(row) => row.id}
-        emptyMessage="No audit log entries recorded yet."
-        columns={[
-          {
-            key: "when",
-            header: "Time",
-            render: (row) => formatIstDateTime(row.createdAt),
-          },
-          {
-            key: "action",
-            header: "Action",
-            render: (row) => (
-              <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-900">
-                {row.action}
-              </code>
-            ),
-          },
-          {
-            key: "target",
-            header: "Target",
-            render: (row) => (
-              <span>
-                {row.targetType}
-                {row.targetId ? ` (${row.targetId.slice(0, 8)}...)` : ""}
-              </span>
-            ),
-          },
-          {
-            key: "actor",
-            header: "Actor",
-            render: (row) =>
-              row.actor ? `${row.actor.name} (${row.actor.email})` : "System",
-          },
-        ]}
-      />
+      <section className="activity-panel winter-glass-panel" aria-labelledby="admin-activity-title">
+        <header className="activity-panel__header">
+          <div>
+            <p className="portal-eyebrow">Security &amp; operations</p>
+            <h2 id="admin-activity-title">Recent Administrative Audit Activity</h2>
+          </div>
+          <span className="activity-panel__count">{overview.recentAuditLogs.length} recent</span>
+        </header>
+        {overview.recentAuditLogs.length === 0 ? (
+          <p className="activity-panel__empty">No audit log entries recorded yet.</p>
+        ) : (
+          <div className="activity-list">
+            {overview.recentAuditLogs.map((row) => (
+              <article className="activity-entry activity-entry--admin" key={row.id}>
+                <time className="activity-entry__time" dateTime={row.createdAt}>
+                  {formatIstDateTime(row.createdAt)}
+                </time>
+                <div className="activity-entry__field">
+                  <span>Action</span>
+                  <code>{row.action}</code>
+                </div>
+                <div className="activity-entry__field">
+                  <span>Target</span>
+                  <strong>{`${row.targetType}${row.targetId ? ` (${row.targetId.slice(0, 8)}...)` : ""}`}</strong>
+                </div>
+                <div className="activity-entry__field">
+                  <span>Actor</span>
+                  <strong>{row.actor ? `${row.actor.name} (${row.actor.email})` : "System"}</strong>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
 
       <AdminInvitePanel onInvited={refresh} />
     </div>

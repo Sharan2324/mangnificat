@@ -65,11 +65,9 @@ export function LoginForm({ nextPath }: LoginFormProps) {
 
       const roles: string[] = json.data?.user?.roles ?? [];
       const safeNext = sanitizeInternalRedirectPath(nextPath);
-      let destination = safeNext ?? "/account";
+      let destination = safeNext ?? (roles.includes("CLUB_MEMBER") ? "/" : "/account");
       if (!safeNext) {
         if (roles.includes("ADMIN")) destination = "/admin";
-        else if (roles.includes("CLUB_MEMBER")) destination = "/member";
-        else destination = "/";
       }
 
       // Full document navigation flushes Next.js Client Router Cache across auth session boundaries.
@@ -86,15 +84,15 @@ export function LoginForm({ nextPath }: LoginFormProps) {
     <form
       onSubmit={handleSubmit}
       noValidate
-      aria-labelledby="login-heading"
-      className="space-y-5 rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
+      aria-labelledby="login-form-heading"
+      className="login-form space-y-5"
     >
       <div
         role="alert"
         aria-live="assertive"
         className={
           errorMessage
-            ? "rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900"
+            ? "rounded-md border border-red-300 bg-red-50/95 px-3 py-2 text-sm text-red-900"
             : "visually-hidden"
         }
       >
@@ -102,10 +100,10 @@ export function LoginForm({ nextPath }: LoginFormProps) {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="login-email" className="text-sm font-medium text-slate-900">
+        <label htmlFor="login-email" className="text-sm font-semibold text-[#4b2330]">
           Email address
         </label>
-        <span id="login-email-hint" className="text-xs text-slate-600">
+        <span id="login-email-hint" className="text-xs text-[#765a5e]">
           Use your invited college or administrator email.
         </span>
         <input
@@ -139,7 +137,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
           className={`form-control w-full rounded-md border px-3 py-2 text-slate-900 ${
             emailTouchedInvalid
               ? "user-invalid-fallback border-red-700"
-              : "border-slate-400"
+              : "border-[#d5bd91]"
           }`}
         />
         {emailTouchedInvalid && (
@@ -151,10 +149,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
 
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
-          <label
-            htmlFor="login-password"
-            className="text-sm font-medium text-slate-900"
-          >
+          <label htmlFor="login-password" className="text-sm font-semibold text-[#4b2330]">
             Password
           </label>
           <button
@@ -162,7 +157,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
             aria-pressed={showPassword}
             aria-label={showPassword ? "Hide password" : "Show password"}
             onClick={() => setShowPassword((prev) => !prev)}
-            className="min-h-11 rounded px-2 text-xs font-medium text-blue-800 hover:bg-blue-50"
+            className="min-h-11 rounded px-2 text-xs font-semibold text-[#76263f] hover:bg-[#f7eee1]"
           >
             {showPassword ? "Hide password" : "Show password"}
           </button>
@@ -195,7 +190,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
           className={`form-control w-full rounded-md border px-3 py-2 text-slate-900 ${
             passwordTouchedInvalid
               ? "user-invalid-fallback border-red-700"
-              : "border-slate-400"
+              : "border-[#d5bd91]"
           }`}
         />
         {passwordTouchedInvalid && (
@@ -208,7 +203,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
       <button
         type="submit"
         disabled={!hydrated || submitting}
-        className="min-h-12 w-full rounded-md bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+        className="login-form__submit min-h-12 w-full rounded-md px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
       >
         {submitting ? "Signing in..." : "Sign in"}
       </button>

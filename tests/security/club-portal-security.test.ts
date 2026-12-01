@@ -42,7 +42,6 @@ import { POST as clubPartSyncPost } from "@/app/api/club/participation/sync/rout
 import { GET as clubSubsGet } from "@/app/api/club/submissions/route";
 import { POST as clubGalleryPost } from "@/app/api/club/submissions/gallery/route";
 import { POST as clubMemoriesPost } from "@/app/api/club/submissions/memories/route";
-import { GET as clubAnnounceGet } from "@/app/api/club/announcements/route";
 import { GET as clubActivityGet } from "@/app/api/club/activity/route";
 import { GET as adminUsersGet } from "@/app/api/admin/users/route";
 import { GET as adminAuditGet } from "@/app/api/admin/audit-logs/route";
@@ -272,7 +271,6 @@ describe("Phase 3 Club Member Portal Security, Isolation & Tier Enforcement", ()
       clubEventsGet(getRequest("http://127.0.0.1:3100/api/club/events"), {}),
       clubPartGet(getRequest("http://127.0.0.1:3100/api/club/participation"), {}),
       clubSubsGet(getRequest("http://127.0.0.1:3100/api/club/submissions"), {}),
-      clubAnnounceGet(getRequest("http://127.0.0.1:3100/api/club/announcements"), {}),
       clubActivityGet(getRequest("http://127.0.0.1:3100/api/club/activity"), {}),
       clubCheckInPost(
         jsonPostRequest("http://127.0.0.1:3100/api/club/check-in", {
@@ -301,9 +299,6 @@ describe("Phase 3 Club Member Portal Security, Isolation & Tier Enforcement", ()
       ).toBe(403);
       expect(
         (await clubTasksGet(getRequest("http://127.0.0.1:3100/api/club/tasks"), {})).status
-      ).toBe(403);
-      expect(
-        (await clubAnnounceGet(getRequest("http://127.0.0.1:3100/api/club/announcements"), {})).status
       ).toBe(403);
       expect(
         (await clubActivityGet(getRequest("http://127.0.0.1:3100/api/club/activity"), {})).status

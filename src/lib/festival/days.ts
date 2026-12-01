@@ -1,12 +1,17 @@
-import { formatIstDate, formatIstDateTime } from "@/lib/format/date";
+import {
+  formatIstDate,
+  formatIstDateTime,
+  isValidIsoTimestampWithExplicitOffset,
+  isValidIstDateString,
+  istDateStartUtc,
+  istNextDateStartUtc,
+} from "@/lib/format/date";
 
 export const FESTIVAL_TIMEZONE = "Asia/Kolkata";
 export const FESTIVAL_START_DATE = "2026-12-01";
 export const FESTIVAL_END_DATE = "2026-12-12";
 export const FESTIVAL_TOTAL_DAYS = 12;
 
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const EXPLICIT_TIMEZONE_ISO_RE = /(?:Z|[+-]\d{2}:\d{2})$/i;
 const TIME_OF_DAY_RE = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;
 
 export interface FestivalDayInfo {
@@ -64,10 +69,7 @@ const SHORT_MONTH_DAY_FORMATTER = new Intl.DateTimeFormat("en-IN", {
 });
 
 export function isValidIstCalendarDate(dateStr: string): boolean {
-  if (!ISO_DATE_RE.test(dateStr)) return false;
-  const noonUtc = new Date(`${dateStr}T12:00:00.000+05:30`);
-  if (Number.isNaN(noonUtc.getTime())) return false;
-  return formatIstDate(noonUtc) === dateStr;
+  return isValidIstDateString(dateStr);
 }
 
 export function parseAuthoritativeIstTimestamp(
@@ -75,8 +77,7 @@ export function parseAuthoritativeIstTimestamp(
 ): number | null {
   if (typeof input !== "string") return null;
   const trimmed = input.trim();
-  if (!trimmed) return null;
-  if (!EXPLICIT_TIMEZONE_ISO_RE.test(trimmed)) {
+  if (!trimmed || !isValidIsoTimestampWithExplicitOffset(trimmed)) {
     return null;
   }
   const ms = Date.parse(trimmed);
@@ -232,8 +233,8 @@ export function buildFestivalDayDates(
     return buildFestivalDayDates(FESTIVAL_START_DATE, FESTIVAL_END_DATE);
   }
 
-  const start = new Date(`${startDateIst}T00:00:00.000+05:30`);
-  const end = new Date(`${endDateIst}T00:00:00.000+05:30`);
+  const start = istDateStartUtc(startDateIst);
+  const end = istDateStartUtc(endDateIst);
 
   const dates: string[] = [];
   const cursor = new Date(start.getTime());
@@ -342,10 +343,14 @@ export function getCountdownSnapshot(
 
   const openingMs = config.openingAtIso
     ? Date.parse(config.openingAtIso)
-    : Date.parse(`${config.startDate}T00:00:00.000+05:30`);
-  const endMs = Date.parse(`${config.endDate}T23:59:59.999+05:30`);
+    : istDateStartUtc(config.startDate).getTime();
+  const endExclusiveMs = istNextDateStartUtc(config.endDate).getTime();
 
-  if (!Number.isFinite(openingMs) || !Number.isFinite(endMs) || endMs < openingMs) {
+  if (
+    !Number.isFinite(openingMs) ||
+    !Number.isFinite(endExclusiveMs) ||
+    endExclusiveMs <= openingMs
+  ) {
     return {
       phase: "UNAVAILABLE",
       configStatus: "INVALID",
@@ -384,12 +389,12 @@ export function getCountdownSnapshot(
     hours = breakdown.hours;
     minutes = breakdown.minutes;
     seconds = breakdown.seconds;
-  } else if (nowMs <= endMs) {
+  } else if (nowMs < endExclusiveMs) {
     phase = "LIVE";
-    targetIso = new Date(endMs).toISOString();
+    targetIso = new Date(endExclusiveMs).toISOString();
   } else {
     phase = "ENDED";
-    targetIso = new Date(endMs).toISOString();
+    targetIso = new Date(endExclusiveMs).toISOString();
   }
 
   return {
@@ -410,6 +415,96 @@ export function getCountdownSnapshot(
     startDateIst: config.startDate,
     endDateIst: config.endDate,
   };
+}
+
+/**
+ * Reconstructs the authoritative `FestivalCountdownConfig` from a serialized
+ * `CountdownSnapshot` for consistent client-side projections.
+ */
+export function resolveCountdownConfigFromSnapshot(
+  snapshot: CountdownSnapshot
+): FestivalCountdownConfig {
+  const validDates =
+    isValidIstDateString(snapshot.startDateIst) &&
+    isValidIstDateString(snapshot.endDateIst) &&
+    snapshot.endDateIst >= snapshot.startDateIst;
+
+  if (
+    snapshot.configStatus === "INVALID" ||
+    snapshot.configStatus === "MISSING" ||
+    snapshot.phase === "UNAVAILABLE" ||
+    !validDates
+  ) {
+    return invalidFestivalConfig(
+      "Unavailable schedule configuration",
+      snapshot.configStatus === "MISSING" ? "MISSING" : "INVALID",
+      snapshot.startDateIst,
+      snapshot.endDateIst
+    );
+  }
+
+  const parsedOpeningMs =
+    snapshot.openingTimeConfigured && snapshot.openingAtIso
+      ? parseAuthoritativeIstTimestamp(snapshot.openingAtIso)
+      : null;
+
+  if (snapshot.openingTimeConfigured && parsedOpeningMs === null) {
+    return invalidFestivalConfig(
+      "Unavailable schedule configuration",
+      "INVALID",
+      snapshot.startDateIst,
+      snapshot.endDateIst
+    );
+  }
+
+  return {
+    startDate: snapshot.startDateIst,
+    endDate: snapshot.endDateIst,
+    openingAtIso:
+      parsedOpeningMs !== null ? new Date(parsedOpeningMs).toISOString() : null,
+    openingTimeConfigured: parsedOpeningMs !== null,
+    isValid: true,
+    configStatus: snapshot.configStatus,
+    timezone: FESTIVAL_TIMEZONE,
+    liveHeadline: snapshot.liveHeadline,
+    validationError: null,
+  };
+}
+
+/**
+ * Returns the next exact UTC instant (epoch ms) at which a `BEFORE` or `LIVE`
+ * snapshot transitions phase or IST festival day, or `null` for `ENDED`/`UNAVAILABLE`.
+ */
+export function getNextCountdownBoundaryMs(
+  snapshot: CountdownSnapshot
+): number | null {
+  if (snapshot.phase === "UNAVAILABLE" || snapshot.phase === "ENDED") {
+    return null;
+  }
+
+  if (snapshot.phase === "BEFORE") {
+    if (snapshot.openingAtIso) {
+      const openingMs = Date.parse(snapshot.openingAtIso);
+      return Number.isFinite(openingMs) ? openingMs : null;
+    }
+    if (!isValidIstDateString(snapshot.startDateIst)) {
+      return null;
+    }
+    return istDateStartUtc(snapshot.startDateIst).getTime();
+  }
+
+  // phase === "LIVE": next transition is either next IST midnight or festival end.
+  const endExclusiveMs = isValidIstDateString(snapshot.endDateIst)
+    ? istNextDateStartUtc(snapshot.endDateIst).getTime()
+    : null;
+  const nextDayMs = isValidIstDateString(snapshot.currentIstDate)
+    ? istNextDateStartUtc(snapshot.currentIstDate).getTime()
+    : null;
+
+  if (nextDayMs !== null && endExclusiveMs !== null) {
+    return Math.min(nextDayMs, endExclusiveMs);
+  }
+  return endExclusiveMs ?? nextDayMs;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ResponsiveTable, StatusBanner, apiFetch } from "@/components/admin/admin-ui";
+import { StatusBanner, apiFetch } from "@/components/admin/admin-ui";
 import { formatIstDateTime } from "@/lib/format/date";
 
 export interface MemberDashboardData {
@@ -50,13 +50,6 @@ export interface MemberDashboardData {
     gallery: Array<{ moderationStatus: string; _count: { _all: number } }>;
     memories: Array<{ moderationStatus: string; _count: { _all: number } }>;
   };
-  announcements: Array<{
-    id: string;
-    title: string;
-    priority: string;
-    pinned: boolean;
-    createdAt: string;
-  }>;
   recentActivity: Array<{
     id: string;
     action: string;
@@ -133,24 +126,19 @@ export function MemberDashboardClient({
       detail: `${galleryTotal} gallery · ${memoryTotal} memories`,
       href: "/member/submissions",
     },
-    {
-      label: "Internal Notices",
-      value: overview.announcements.length,
-      detail: "Active club announcements",
-      href: "/member/announcements",
-    },
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="member-dashboard space-y-6">
+      <div className="winter-glass-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl p-6 sm:p-7">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <p className="portal-eyebrow">Magnificat Organizing Club — Club Member Portal</p>
+          <h1 className="portal-title">
             Club Member Dashboard
           </h1>
-          <p className="mt-1 text-sm text-slate-700">
+          <p className="portal-subtitle mt-1">
             {overview.club.name} · Tier:{" "}
-            <strong className="text-slate-900">
+            <strong className="text-[#481b2b]">
               {overview.membership.memberType}
             </strong>
             {overview.membership.title ? ` (${overview.membership.title})` : ""}
@@ -160,7 +148,7 @@ export function MemberDashboardClient({
           type="button"
           disabled={busy}
           onClick={refresh}
-          className="inline-flex min-h-11 items-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100 disabled:opacity-60"
+          className="portal-action inline-flex min-h-11 items-center rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-60"
         >
           {busy ? "Refreshing..." : "Refresh dashboard"}
         </button>
@@ -169,7 +157,7 @@ export function MemberDashboardClient({
       <StatusBanner error={error} success={success} />
 
       <section aria-labelledby="member-stats-heading" className="space-y-3">
-        <h2 id="member-stats-heading" className="text-lg font-semibold text-slate-900">
+        <h2 id="member-stats-heading" className="portal-section-title">
           Your Operational Overview
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -177,48 +165,50 @@ export function MemberDashboardClient({
             <Link
               key={card.label}
               href={card.href}
-              className="block rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-slate-400"
+              className="winter-glass-card block rounded-2xl p-4 transition-transform hover:-translate-y-0.5"
             >
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+              <p className="portal-eyebrow text-xs">
                 {card.label}
               </p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">
+              <p className="mt-1 text-3xl font-bold text-[#481b2b]">
                 {card.value}
               </p>
-              <p className="mt-1 text-xs text-slate-700">{card.detail}</p>
+              <p className="mt-1 text-xs text-[#684b52]">{card.detail}</p>
             </Link>
           ))}
         </div>
       </section>
 
-      <ResponsiveTable
-        caption={`Recent Club Activity (${overview.recentActivity.length})`}
-        rows={overview.recentActivity}
-        rowKey={(r) => r.id}
-        emptyMessage="No personal actions recorded yet."
-        columns={[
-          {
-            key: "when",
-            header: "Time (IST)",
-            render: (r) => formatIstDateTime(r.createdAt),
-          },
-          {
-            key: "action",
-            header: "Action",
-            render: (r) => (
-              <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-900">
-                {r.action}
-              </code>
-            ),
-          },
-          {
-            key: "target",
-            header: "Target",
-            render: (r) =>
-              `${r.targetType}${r.targetId ? ` (${r.targetId.slice(0, 8)}...)` : ""}`,
-          },
-        ]}
-      />
+      <section className="activity-panel winter-glass-panel" aria-labelledby="member-activity-title">
+        <header className="activity-panel__header">
+          <div>
+            <p className="portal-eyebrow">Your workspace</p>
+            <h2 id="member-activity-title">Recent Club Activity</h2>
+          </div>
+          <span className="activity-panel__count">{overview.recentActivity.length} recent</span>
+        </header>
+        {overview.recentActivity.length === 0 ? (
+          <p className="activity-panel__empty">No personal actions recorded yet.</p>
+        ) : (
+          <div className="activity-list">
+            {overview.recentActivity.map((row) => (
+              <article className="activity-entry activity-entry--member" key={row.id}>
+                <time className="activity-entry__time" dateTime={row.createdAt}>
+                  {formatIstDateTime(row.createdAt)}
+                </time>
+                <div className="activity-entry__field">
+                  <span>Action</span>
+                  <code>{row.action}</code>
+                </div>
+                <div className="activity-entry__field">
+                  <span>Target</span>
+                  <strong>{`${row.targetType}${row.targetId ? ` (${row.targetId.slice(0, 8)}...)` : ""}`}</strong>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

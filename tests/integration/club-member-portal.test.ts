@@ -44,7 +44,6 @@ import { POST as clubPartSyncPost } from "@/app/api/club/participation/sync/rout
 import { GET as clubSubsGet } from "@/app/api/club/submissions/route";
 import { POST as clubGalleryPost } from "@/app/api/club/submissions/gallery/route";
 import { POST as clubMemoryPost } from "@/app/api/club/submissions/memories/route";
-import { GET as clubAnnounceGet } from "@/app/api/club/announcements/route";
 import { GET as clubActivityGet } from "@/app/api/club/activity/route";
 
 async function loginAs(email: string): Promise<string> {
@@ -166,7 +165,7 @@ describe("Phase 3 Club Member Portal Full Integration Workflows", () => {
     const refreshedClub1 = await prisma.club.findUniqueOrThrow({ where: { id: club1Id } });
     expect(refreshedClub1.isOrganizingClub).toBe(false);
 
-    // Seed membership, responsibility task, assigned event, registrations, announcements & asset
+    // Seed membership, responsibility task, assigned event, registrations & asset
     const orgMembership = await prisma.clubMembership.create({
       data: {
         clubId: club2Id,
@@ -231,38 +230,6 @@ describe("Phase 3 Club Member Portal Full Integration Workflows", () => {
         },
       }),
     ]);
-
-    await prisma.announcement.createMany({
-      data: [
-        {
-          title: "Crew Briefing at 3 PM",
-          body: "Meet backstage at 3 PM IST.",
-          priority: "URGENT",
-          audience: "CLUB_MEMBERS",
-          status: "PUBLISHED",
-          pinned: true,
-          publishAt: new Date(Date.now() - 60_000),
-          createdById: admin.id,
-        },
-        {
-          title: "Students Only Promo",
-          body: "Should not appear in club internal feed.",
-          priority: "NORMAL",
-          audience: "STUDENTS",
-          status: "PUBLISHED",
-          publishAt: new Date(Date.now() - 60_000),
-          createdById: admin.id,
-        },
-        {
-          title: "Draft Internal Note",
-          body: "Unpublished draft.",
-          priority: "NORMAL",
-          audience: "ALL_INTERNAL",
-          status: "DRAFT",
-          createdById: admin.id,
-        },
-      ],
-    });
 
     const memberToken = await loginAs(organizer.email);
     setMockSessionCookie(memberToken);
@@ -448,16 +415,6 @@ describe("Phase 3 Club Member Portal Full Integration Workflows", () => {
     ).json();
     expect(subsGetJson.data.memoryItems[0].moderationStatus).toBe("APPROVED");
     void adminGalleryPatch;
-
-    // Module 7: Internal Announcements strictly CLUB_MEMBERS / ALL_INTERNAL / PUBLIC
-    const annJson = await (
-      await clubAnnounceGet(
-        getRequest("http://127.0.0.1:3100/api/club/announcements"),
-        {}
-      )
-    ).json();
-    expect(annJson.data.announcements).toHaveLength(1);
-    expect(annJson.data.announcements[0].title).toBe("Crew Briefing at 3 PM");
 
     // Module 8: Personal Activity History strictly returns organizer actions
     const actJson = await (

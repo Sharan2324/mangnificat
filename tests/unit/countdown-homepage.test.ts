@@ -1,6 +1,10 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 import { AnimationPreferenceProvider } from "@/components/branding/AnimationPreferenceProvider";
 import { FestivalCountdown } from "@/components/public/FestivalCountdown";
 import {
@@ -115,12 +119,13 @@ describe("Magnificat 2026 Public Countdown Engine & Presentation", () => {
       seconds: 0,
     });
 
-    // After Dec 12 23:59:59.999 IST -> ENDED
+    // At exclusive end Dec 13 00:00:00 IST -> ENDED
     const endedSnapshot = getCountdownSnapshot(
       new Date("2026-12-13T00:00:00+05:30"),
       config
     );
     expect(endedSnapshot.phase).toBe("ENDED");
+    expect(endedSnapshot.targetIso).toBe("2026-12-12T18:30:00.000Z");
     expect(endedSnapshot.days).toBe(0);
     expect(endedSnapshot.seconds).toBe(0);
 

@@ -305,6 +305,30 @@ export function requireClubCommunityAndGalleryAccess(
   return user;
 }
 
+/** Allows an active member of any active club (or an administrator) to place one tree wish. */
+export function canSubmitTreeWish(
+  user: AuthUserContext | null | undefined
+): boolean {
+  if (!user || user.status !== "ACTIVE") return false;
+  if (hasRole(user, "ADMIN")) return true;
+  return (
+    hasRole(user, "CLUB_MEMBER") &&
+    user.clubMemberships.some(
+      (membership) => membership.isActive && membership.clubIsActive !== false
+    )
+  );
+}
+
+export function requireTreeWishSubmissionAccess(
+  user: AuthUserContext | null | undefined,
+  message = "Active club membership or administrator access is required to add a tree wish"
+): AuthUserContext {
+  if (!user || !canSubmitTreeWish(user)) {
+    throw new ForbiddenError(message);
+  }
+  return user;
+}
+
 /**
  * Enforces strict club-member assigned-event scoping inside /api/club/*,
  * requiring both active organizing-club membership AND explicit assignment/tier capability.

@@ -1,14 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
 import { useAnimationPreference } from "@/components/branding/AnimationPreferenceProvider";
 import {
   FESTIVAL_TOTAL_DAYS,
-  getCountdownSnapshot,
   type CountdownSnapshot,
-  type FestivalCountdownConfig,
 } from "@/lib/festival/days";
+import { useCountdownClock } from "@/lib/hooks/use-countdown-clock";
 
 function StorybookHollyDivider() {
   return (
@@ -43,34 +41,6 @@ function StorybookHollyDivider() {
   );
 }
 
-function resolveSnapshotConfig(initial: CountdownSnapshot): FestivalCountdownConfig {
-  if (initial.configStatus === "INVALID" || initial.configStatus === "MISSING") {
-    return {
-      startDate: initial.startDateIst,
-      endDate: initial.endDateIst,
-      openingAtIso: null,
-      openingTimeConfigured: false,
-      isValid: false,
-      configStatus: initial.configStatus,
-      timezone: "Asia/Kolkata",
-      liveHeadline: initial.liveHeadline,
-      validationError: "Unavailable schedule configuration",
-    };
-  }
-
-  return {
-    startDate: initial.startDateIst,
-    endDate: initial.endDateIst,
-    openingAtIso: initial.openingTimeConfigured ? initial.openingAtIso : null,
-    openingTimeConfigured: initial.openingTimeConfigured,
-    isValid: true,
-    configStatus: initial.configStatus,
-    timezone: "Asia/Kolkata",
-    liveHeadline: initial.liveHeadline,
-    validationError: null,
-  };
-}
-
 function CountdownUnitTile({
   label,
   value,
@@ -92,57 +62,15 @@ function CountdownUnitTile({
 
 export function FestivalCountdown({
   initialSnapshot,
+  enableServerRefresh = true,
 }: {
   initialSnapshot: CountdownSnapshot;
+  enableServerRefresh?: boolean;
 }) {
   const { effectiveAnimationsEnabled } = useAnimationPreference();
-  const [snapshot, setSnapshot] = useState<CountdownSnapshot>(initialSnapshot);
-  const serverSkewOffsetRef = useRef<number>(0);
-
-  const config = useMemo(
-    () => resolveSnapshotConfig(initialSnapshot),
-    [initialSnapshot]
-  );
-
-  useEffect(() => {
-    serverSkewOffsetRef.current = initialSnapshot.serverNowMs - Date.now();
-
-    if (!config.isValid || snapshot.phase === "ENDED") {
-      return undefined;
-    }
-
-    const computeNext = () => {
-      const adjustedNow = new Date(Date.now() + serverSkewOffsetRef.current);
-      const next = getCountdownSnapshot(adjustedNow, config);
-      setSnapshot((prev) => {
-        if (
-          prev.phase === next.phase &&
-          prev.configStatus === next.configStatus &&
-          prev.days === next.days &&
-          prev.hours === next.hours &&
-          prev.minutes === next.minutes &&
-          prev.seconds === next.seconds &&
-          prev.activeDayNumber === next.activeDayNumber
-        ) {
-          return prev;
-        }
-        return next;
-      });
-    };
-
-    const intervalId = window.setInterval(computeNext, 1000);
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        computeNext();
-      }
-    };
-    document.addEventListener("visibilitychange", onVisibilityChange);
-
-    return () => {
-      window.clearInterval(intervalId);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-    };
-  }, [config, initialSnapshot.serverNowMs, snapshot.phase]);
+  const snapshot = useCountdownClock(initialSnapshot, {
+    enableServerRefresh,
+  });
 
   const headline =
     snapshot.phase === "UNAVAILABLE"
@@ -241,22 +169,16 @@ export function FestivalCountdown({
               {snapshot.liveHeadline || "Magnificat 2026 Is Live!"}
             </h3>
             <p className="storybook-sans storybook-prose mx-auto mt-2 max-w-xl text-sm text-[#1E293B]">
-              The countdown is complete and our December 1–12 celebration is
-              underway in Asia/Kolkata (IST). Explore today&apos;s featured events,
-              itinerary timings, and approved festive photographs.
+              The countdown is complete and our December celebration is
+              underway in Asia/Kolkata (IST). Open the nine event letters as
+              each door unlocks.
             </p>
             <div className="storybook-sans mt-4 flex flex-wrap justify-center gap-3">
               <Link
-                href="/events"
+                href="/events/calendar"
                 className="inline-flex min-h-11 items-center rounded-md bg-[#14532D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0F3F22]"
               >
-                Explore Live Events
-              </Link>
-              <Link
-                href="/schedule"
-                className="inline-flex min-h-11 items-center rounded-md border-2 border-[#7F1D1D] bg-white px-5 py-2.5 text-sm font-semibold text-[#7F1D1D] hover:bg-[#FEF2F2]"
-              >
-                View Daily Schedule
+                Open Advent Calendar
               </Link>
             </div>
           </div>
@@ -274,8 +196,8 @@ export function FestivalCountdown({
               Thank You for Celebrating Magnificat 2026
             </h3>
             <p className="storybook-sans storybook-prose mx-auto mt-2 max-w-xl text-sm text-[#1E293B]">
-              The 12-day festival window has closed in Asia/Kolkata (IST). Revisit
-              published event chapters, public photographs, and Christmas memories below.
+              The festival window has closed in Asia/Kolkata (IST). Revisit all
+              nine Christmas event letters in the Advent Calendar.
             </p>
             <div className="storybook-sans mt-4 flex flex-wrap justify-center gap-3">
               <Link
@@ -285,10 +207,10 @@ export function FestivalCountdown({
                 Browse Christmas Gallery
               </Link>
               <Link
-                href="/events"
+                href="/events/calendar"
                 className="inline-flex min-h-11 items-center rounded-md border-2 border-[#7F1D1D] bg-white px-5 py-2.5 text-sm font-semibold text-[#7F1D1D] hover:bg-[#FEF2F2]"
               >
-                Revisit Festival Events
+                Revisit the Advent Calendar
               </Link>
             </div>
           </div>
@@ -312,16 +234,10 @@ export function FestivalCountdown({
             </p>
             <div className="storybook-sans mt-4 flex flex-wrap justify-center gap-3">
               <Link
-                href="/schedule"
-                className="inline-flex min-h-11 items-center rounded-md bg-[#7F1D1D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#641515]"
-              >
-                View Schedule Updates
-              </Link>
-              <Link
-                href="/events"
+                href="/events/calendar"
                 className="inline-flex min-h-11 items-center rounded-md border-2 border-[#14532D] bg-white px-5 py-2.5 text-sm font-semibold text-[#14532D] hover:bg-[#F0FDF4]"
               >
-                Explore Events
+                Open Advent Calendar
               </Link>
             </div>
           </div>

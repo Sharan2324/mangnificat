@@ -3,9 +3,8 @@ import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import AnnouncementsLoading from "@/app/announcements/loading";
 import GalleryLoading from "@/app/gallery/loading";
-import ScheduleLoading from "@/app/schedule/loading";
+import CountdownLoading from "@/app/countdown/loading";
 import { BrandLoadingScreen } from "@/components/branding/BrandLoadingScreen";
 import {
   BOOT_FAILSAFE_TIMEOUT_MS,
@@ -46,7 +45,7 @@ describe("Christmas Boot-Up Screen & Unified Loading Architecture", () => {
     expect(exitingHtml).toContain('aria-busy="false"');
     expect(exitingHtml).toContain("pointer-events-none");
 
-    for (const Component of [GalleryLoading, ScheduleLoading, AnnouncementsLoading]) {
+    for (const Component of [GalleryLoading, CountdownLoading]) {
       const routeHtml = renderToStaticMarkup(createElement(Component));
       expect(routeHtml).toContain('data-route-loading-screen="true"');
       expect(routeHtml).toContain('src="/branding/cms-logo-animated.svg"');

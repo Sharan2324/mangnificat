@@ -82,10 +82,6 @@ import {
   POST as memoriesPost,
 } from "@/app/api/admin/memories/route";
 import {
-  GET as announcementsGet,
-  POST as announcementsPost,
-} from "@/app/api/admin/announcements/route";
-import {
   GET as contentGet,
   POST as contentPost,
 } from "@/app/api/admin/content/route";
@@ -639,28 +635,6 @@ describe("Phase 2 Admin Portal Integration Workflows", () => {
     expect(
       (await (await memoriesGet(getRequest("http://127.0.0.1:3100/api/admin/memories"), {})).json())
         .data.items
-    ).toHaveLength(1);
-
-    const annRes = await announcementsPost(
-      jsonPostRequest("http://127.0.0.1:3100/api/admin/announcements", {
-        title: "Opening Mass Timing",
-        body: "Procession starts at 5:30 PM at the Main Chapel.",
-        priority: "IMPORTANT",
-        audience: "PUBLIC",
-        status: "PUBLISHED",
-      }),
-      {}
-    );
-    expect(annRes.status).toBe(201);
-    expect(
-      (
-        await (
-          await announcementsGet(
-            getRequest("http://127.0.0.1:3100/api/admin/announcements"),
-            {}
-          )
-        ).json()
-      ).data.announcements
     ).toHaveLength(1);
 
     const blockRes = await contentPost(

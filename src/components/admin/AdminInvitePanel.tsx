@@ -83,13 +83,13 @@ export function AdminInvitePanel({
 
   return (
     <section aria-labelledby="admin-invite-heading" className="space-y-4">
-      <h2 id="admin-invite-heading" className="text-lg font-semibold text-slate-900">
+      <h2 id="admin-invite-heading" className="portal-section-title">
         Create Controlled Invitation
       </h2>
 
       <form
         onSubmit={handleSubmit}
-        className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+        className="admin-invite-form winter-glass-panel space-y-4 rounded-2xl p-5 sm:p-6"
       >
         <div
           role="alert"
@@ -106,7 +106,7 @@ export function AdminInvitePanel({
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="admin-invite-email"
-            className="text-sm font-medium text-slate-900"
+            className="text-sm font-semibold text-[#4b2330]"
           >
             Invitee email
           </label>
@@ -119,14 +119,14 @@ export function AdminInvitePanel({
             spellCheck={false}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="form-control w-full rounded-md border border-slate-400 px-3 py-2 text-slate-900"
+            className="form-control w-full rounded-xl border border-[#d5bd91] bg-white/80 px-3 py-2 text-[#35121f]"
           />
         </div>
 
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="admin-invite-name"
-            className="text-sm font-medium text-slate-900"
+            className="text-sm font-semibold text-[#4b2330]"
           >
             Invitee name (optional)
           </label>
@@ -137,33 +137,35 @@ export function AdminInvitePanel({
             disabled={!hydrated || submitting}
             value={inviteeName}
             onChange={(e) => setInviteeName(e.target.value)}
-            className="form-control w-full rounded-md border border-slate-400 px-3 py-2 text-slate-900"
+            className="form-control w-full rounded-xl border border-[#d5bd91] bg-white/80 px-3 py-2 text-[#35121f]"
           />
         </div>
 
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-slate-900">
+          <legend className="text-sm font-semibold text-[#4b2330]">
             Assigned role
           </legend>
           <div className="flex flex-wrap gap-4">
-            <label className="inline-flex min-h-11 items-center gap-2 text-sm text-slate-900">
+            <label className="inline-flex min-h-11 items-center gap-2 text-sm text-[#4b2330]">
               <input
                 type="radio"
                 name="roleKey"
                 value="STUDENT"
                 disabled={!hydrated || submitting}
                 checked={roleKey === "STUDENT"}
+                className="accent-[#762541]"
                 onChange={() => setRoleKey("STUDENT")}
               />
               Student
             </label>
-            <label className="inline-flex min-h-11 items-center gap-2 text-sm text-slate-900">
+            <label className="inline-flex min-h-11 items-center gap-2 text-sm text-[#4b2330]">
               <input
                 type="radio"
                 name="roleKey"
                 value="CLUB_MEMBER"
                 disabled={!hydrated || submitting}
                 checked={roleKey === "CLUB_MEMBER"}
+                className="accent-[#762541]"
                 onChange={() => setRoleKey("CLUB_MEMBER")}
               />
               Club Member
@@ -174,7 +176,7 @@ export function AdminInvitePanel({
         <button
           type="submit"
           disabled={!hydrated || submitting}
-          className="min-h-12 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+          className="portal-action min-h-12 rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-60"
         >
           {submitting ? "Issuing invitation..." : "Issue invitation"}
         </button>

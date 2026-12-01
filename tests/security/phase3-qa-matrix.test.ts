@@ -42,7 +42,6 @@ import { POST as clubPartSyncPost } from "@/app/api/club/participation/sync/rout
 import { GET as clubSubsGet } from "@/app/api/club/submissions/route";
 import { POST as clubGalleryPost } from "@/app/api/club/submissions/gallery/route";
 import { POST as clubMemoriesPost } from "@/app/api/club/submissions/memories/route";
-import { GET as clubAnnounceGet } from "@/app/api/club/announcements/route";
 import { GET as clubActivityGet } from "@/app/api/club/activity/route";
 import { GET as mediaGet } from "@/app/api/media/[id]/route";
 
@@ -304,18 +303,6 @@ describe("Phase 3 QA — Full 11-Actor Authorization, 16-Route Matrix & Content 
       }),
     ]);
 
-    await prisma.announcement.create({
-      data: {
-        title: "QA Internal Notice",
-        body: "Published to club members.",
-        priority: "IMPORTANT",
-        audience: "CLUB_MEMBERS",
-        status: "PUBLISHED",
-        publishAt: new Date(Date.now() - 60_000),
-        createdById: nonMemberAdmin.id,
-      },
-    });
-
     return {
       prisma,
       orgClub,
@@ -465,7 +452,6 @@ describe("Phase 3 QA — Full 11-Actor Authorization, 16-Route Matrix & Content 
             {}
           ),
       ],
-      ["GET /api/club/announcements", () => clubAnnounceGet(getRequest(`${base}/api/club/announcements`), {})],
       ["GET /api/club/activity", () => clubActivityGet(getRequest(`${base}/api/club/activity`), {})],
     ] as const;
 
@@ -794,18 +780,5 @@ describe("Phase 3 QA — Full 11-Actor Authorization, 16-Route Matrix & Content 
     );
     expect(guestPrivateMediaRes.status).toBe(403);
 
-    // Unexpected DB failure must emit clean 500 without leaking SQL/stack/secrets
-    setMockSessionCookie(teamTok);
-    const spy = vi
-      .spyOn(w.prisma.announcement, "findMany")
-      .mockRejectedValueOnce(new Error("ECONNREFUSED postgres://secret:pass@db/magnificate"));
-    const dbErrRes = await clubAnnounceGet(getRequest(`${base}/api/club/announcements`), {});
-    spy.mockRestore();
-    expect(dbErrRes.status).toBe(500);
-    const dbErrText = await dbErrRes.text();
-    expect(dbErrText).toContain("INTERNAL_ERROR");
-    expect(dbErrText).not.toContain("ECONNREFUSED");
-    expect(dbErrText).not.toContain("secret:pass");
-    expect(dbErrText).not.toContain("postgres://");
   });
 });

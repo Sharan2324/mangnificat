@@ -422,7 +422,6 @@ test.describe("Phase 4 Christmas Tree Gallery, Lightbox & Global CMS Branding", 
         "/events",
         `/events/${eventSlug}`,
         "/schedule",
-        "/announcements",
         "/invite",
       ]) {
         await guestPage.goto(route);

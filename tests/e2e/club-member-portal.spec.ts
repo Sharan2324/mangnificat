@@ -63,7 +63,7 @@ test.describe("Phase 3 Complete Club Member Portal End-to-End", () => {
       "Access denied"
     );
 
-    // 2. Admin sets up the single Organizing Club, event, club announcement, student & member invites
+    // 2. Admin sets up the single Organizing Club, event, student & member invites
     const clubRes = await page.request.post("/api/admin/clubs", {
       headers: { "X-Requested-With": "fetch" },
       data: {
@@ -93,19 +93,6 @@ test.describe("Phase 3 Complete Club Member Portal End-to-End", () => {
     });
     expect(eventRes.status()).toBe(201);
     const eventId = (await eventRes.json()).data.event.id as string;
-
-    const annRes = await page.request.post("/api/admin/announcements", {
-      headers: { "X-Requested-With": "fetch" },
-      data: {
-        title: `Crew Rollcall ${uniqueSuffix}`,
-        body: "All organizing team members check in at Main Desk 30 minutes early.",
-        priority: "IMPORTANT",
-        audience: "CLUB_MEMBERS",
-        status: "PUBLISHED",
-        pinned: true,
-      },
-    });
-    expect(annRes.status()).toBe(201);
 
     const memberEmail = `club.ops.${uniqueSuffix}@college.edu`;
     const studentEmail = `stu.reg.${uniqueSuffix}@college.edu`;
@@ -301,14 +288,6 @@ test.describe("Phase 3 Complete Club Member Portal End-to-End", () => {
       .fill("Organizing volunteers hung forty warm Christmas lanterns across the quad.");
     await page.getByRole("button", { name: "Submit memory for review" }).click();
     await expect(page.getByRole("status")).toContainText("PENDING", { timeout: 30_000 });
-    await assertAccessibleCleanPage(page, pageErrors, consoleErrors);
-
-    // Module 7: Internal Announcements
-    await navigateMemberModule(page, isMobile, "Announcements");
-    await expect(page).toHaveURL(/\/member\/announcements$/, { timeout: 15_000 });
-    await expect(page.getByText(`Crew Rollcall ${uniqueSuffix}`)).toBeVisible({
-      timeout: 15_000,
-    });
     await assertAccessibleCleanPage(page, pageErrors, consoleErrors);
 
     // Module 8: Activity History

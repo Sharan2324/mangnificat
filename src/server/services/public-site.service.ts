@@ -10,7 +10,7 @@ import {
   resolveAuthoritativeFestivalConfig,
   type FestivalCountdownConfig,
 } from "@/lib/festival/days";
-import { formatIstDate } from "@/lib/format/date";
+import { formatIstDate, isValidIstDateString, istDateStartUtc } from "@/lib/format/date";
 import { logger } from "@/lib/logging/logger";
 import {
   canAccessClubCommunityAndGallery,
@@ -30,8 +30,6 @@ import {
 } from "@/lib/validation/tree-wish-schemas";
 import { getPublicTreeWishes } from "./tree-wish.service";
 
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
 function parseFestivalReleaseMeta(dataJson: unknown): {
   festivalDay?: number;
   releaseDateIst?: string;
@@ -48,7 +46,8 @@ function parseFestivalReleaseMeta(dataJson: unknown): {
       ? obj.festivalDay
       : undefined;
   const releaseDateIst =
-    typeof obj.releaseDateIst === "string" && ISO_DATE_RE.test(obj.releaseDateIst)
+    typeof obj.releaseDateIst === "string" &&
+    isValidIstDateString(obj.releaseDateIst)
       ? obj.releaseDateIst
       : undefined;
   return { festivalDay, releaseDateIst };
@@ -263,7 +262,7 @@ export async function listPublicEventsDirectory(
         metadata: event.metadata,
         bannerMediaId: safeBannerMediaId,
         dayIst: formatIstDate(event.startsAt),
-        isPast: event.endsAt < now,
+        isPast: event.endsAt <= now,
       };
     });
 
@@ -597,32 +596,6 @@ export async function listPublicScheduleItems(filters?: {
     .filter((item) => (filters?.day ? item.dayIst === filters.day : true));
 }
 
-export async function listPublicAnnouncements(now = new Date()) {
-  const prisma = getPrisma();
-  return prisma.announcement.findMany({
-    where: {
-      status: "PUBLISHED",
-      audience: "PUBLIC",
-      AND: [
-        { OR: [{ publishAt: null }, { publishAt: { lte: now } }] },
-        { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
-      ],
-    },
-    orderBy: [{ pinned: "desc" }, { publishAt: "desc" }, { createdAt: "desc" }],
-    take: 100,
-    select: {
-      id: true,
-      title: true,
-      body: true,
-      priority: true,
-      pinned: true,
-      publishAt: true,
-      expiresAt: true,
-      createdAt: true,
-    },
-  });
-}
-
 export async function listPublicContentBlocks(
   now = new Date(),
   festivalStartDate = FESTIVAL_START_DATE
@@ -645,7 +618,10 @@ export async function listPublicContentBlocks(
     },
   });
 
-  const startMs = new Date(`${festivalStartDate}T00:00:00.000+05:30`).getTime();
+  const effectiveStart = isValidIstDateString(festivalStartDate)
+    ? festivalStartDate
+    : FESTIVAL_START_DATE;
+  const startMs = istDateStartUtc(effectiveStart).getTime();
   return blocks.filter((block) => {
     const meta = parseFestivalReleaseMeta(block.dataJson);
     if (meta.releaseDateIst) {
@@ -699,7 +675,6 @@ export async function getPublicHomepageSnapshot(
     events,
     galleryItems,
     memories,
-    announcements,
     scheduleItems,
     contentBlocks,
     musicConfig,
@@ -708,7 +683,6 @@ export async function getPublicHomepageSnapshot(
     listPublicEventsDirectory(actor, { now }),
     canViewMemberSpaces ? listClubGalleryItems(actor, { limit: 8 }) : Promise.resolve([]),
     canViewMemberSpaces ? listClubMemories(actor, 6) : Promise.resolve([]),
-    listPublicAnnouncements(now),
     listPublicScheduleItems({ now }),
     listPublicContentBlocks(now, festivalDates.startDate),
     getPublicMusicConfig(),
@@ -739,7 +713,6 @@ export async function getPublicHomepageSnapshot(
     events,
     featuredGallery: galleryItems,
     featuredMemories: memories,
-    announcements: announcements.slice(0, 6),
     scheduleItems: scheduleItems.slice(0, 12),
     contentBlocks,
     musicConfig,
@@ -750,29 +723,11 @@ export async function getPublicHomepageSnapshot(
 }
 
 export async function getPublicCountdownPageData(now = new Date()) {
-  const prisma = getPrisma();
   const festivalDates = await getPublicFestivalDates();
-  const [musicConfig, publicEventCount, contentBlocks] = await Promise.all([
-    getPublicMusicConfig(),
-    prisma.event.count({
-      where: { publicationStatus: "PUBLISHED", visibility: "PUBLIC" },
-    }),
-    listPublicContentBlocks(now, festivalDates.startDate),
-  ]);
-
   const countdown = getCountdownSnapshot(now, festivalDates.config);
 
   return {
     festivalDates,
     countdown,
-    musicConfig,
-    publicEventCount,
-    highlightBlocks: contentBlocks.slice(0, 4).map((block) => ({
-      id: block.id,
-      section: block.section,
-      title: block.title,
-      subtitle: block.subtitle,
-      body: block.body,
-    })),
   };
 }

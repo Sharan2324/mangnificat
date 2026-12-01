@@ -1,8 +1,8 @@
 import {
-  calculateRemainingBreakdown,
+  getCountdownSnapshot,
+  resolveCountdownConfigFromSnapshot,
   type CountdownPhase,
   type CountdownSnapshot,
-  FESTIVAL_TIMEZONE,
 } from "@/lib/festival/days";
 import type { SantaPose } from "@/lib/festival/themes";
 
@@ -121,8 +121,9 @@ export function resolveJourneyStatusLabel(snapshot: CountdownSnapshot): string {
 
 /**
  * Projects a server-anchored countdown snapshot forward on the client using
- * the immutable target timestamp and initial server-to-client clock offset,
- * preserving zero divergence from homepage `FestivalCountdown`.
+ * the authoritative festival schedule engine and initial server-to-client clock
+ * offset, keeping `BEFORE -> LIVE -> ENDED` and midnight `activeDayNumber`
+ * rollovers synchronized without requiring a reload.
  */
 export function projectClientCountdownSnapshot(
   initialSnapshot: CountdownSnapshot,
@@ -131,58 +132,16 @@ export function projectClientCountdownSnapshot(
 ): CountdownSnapshot {
   if (
     initialSnapshot.phase === "UNAVAILABLE" ||
-    !initialSnapshot.targetIso ||
-    !initialSnapshot.openingAtIso
+    !Number.isFinite(serverSkewMs) ||
+    !Number.isFinite(clientNowMs)
   ) {
     return initialSnapshot;
   }
 
-  const adjustedNowMs = clientNowMs + serverSkewMs;
-  const openingMs = Date.parse(initialSnapshot.openingAtIso);
-  const endMs = Date.parse(`${initialSnapshot.endDateIst}T23:59:59.999+05:30`);
-
-  if (!Number.isFinite(openingMs) || !Number.isFinite(endMs)) {
+  const config = resolveCountdownConfigFromSnapshot(initialSnapshot);
+  if (!config.isValid) {
     return initialSnapshot;
   }
 
-  if (adjustedNowMs < openingMs) {
-    const remaining = calculateRemainingBreakdown(openingMs - adjustedNowMs);
-    return {
-      ...initialSnapshot,
-      phase: "BEFORE",
-      days: remaining.days,
-      hours: remaining.hours,
-      minutes: remaining.minutes,
-      seconds: remaining.seconds,
-    };
-  }
-
-  if (adjustedNowMs <= endMs) {
-    const currentIstDate = new Intl.DateTimeFormat("en-CA", {
-      timeZone: FESTIVAL_TIMEZONE,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date(adjustedNowMs));
-
-    return {
-      ...initialSnapshot,
-      phase: "LIVE",
-      currentIstDate,
-      activeDayNumber: initialSnapshot.activeDayNumber ?? 1,
-      days: 0,
-      hours: 0,
-      minutes: 0,
-      seconds: 0,
-    };
-  }
-
-  return {
-    ...initialSnapshot,
-    phase: "ENDED",
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  };
+  return getCountdownSnapshot(new Date(clientNowMs + serverSkewMs), config);
 }

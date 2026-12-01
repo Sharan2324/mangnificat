@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidIstDateString } from "@/lib/format/date";
 import { okResponse, withApiHandler } from "@/lib/http/api-response";
 import { listPublicScheduleItems } from "@/server/services/public-site.service";
 
@@ -8,7 +9,10 @@ const querySchema = z.object({
   day: z
     .string()
     .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "day must be YYYY-MM-DD")
+    .refine(
+      isValidIstDateString,
+      "day must be a valid YYYY-MM-DD IST calendar date"
+    )
     .optional(),
 });
 

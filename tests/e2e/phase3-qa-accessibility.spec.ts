@@ -158,7 +158,6 @@ test.describe("Phase 3 QA — Browser, Keyboard, Focus, Empty/Error States & Red
       { path: "/member/check-in", text: "You have no events assigned with registration check-in permission" },
       { path: "/member/participation", text: "You have no events assigned with participation tracking capability." },
       { path: "/member/submissions", text: "No gallery submissions yet." },
-      { path: "/member/announcements", text: "Internal Club Announcements" },
       { path: "/member/activity", text: "auth.login_success" },
     ] as const;
 

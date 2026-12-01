@@ -21,13 +21,11 @@ const MEMBER_NAV_GROUPS = [
     ],
   },
   {
-    group: "Club Community",
+    group: "Club Resources",
     items: [
-      { href: "/community", label: "Community Board" },
       { href: "/tree-wishes", label: "Christmas Tree Wishes" },
       { href: "/gallery", label: "Photo Gallery" },
       { href: "/member/submissions", label: "Gallery & Memories" },
-      { href: "/member/announcements", label: "Announcements" },
       { href: "/member/activity", label: "Activity History" },
     ],
   },
@@ -40,7 +38,7 @@ function MemberNavLinks({ onNavigate }: { onNavigate?: () => void }) {
     <div className="space-y-5">
       {MEMBER_NAV_GROUPS.map((group) => (
         <div key={group.group} className="space-y-1">
-          <p className="px-3 text-xs font-bold uppercase tracking-wider text-slate-600">
+          <p className="px-3 text-xs font-bold uppercase tracking-wider text-[#8b6426]">
             {group.group}
           </p>
           <ul className="space-y-1">
@@ -58,8 +56,8 @@ function MemberNavLinks({ onNavigate }: { onNavigate?: () => void }) {
                     onClick={onNavigate}
                     className={`flex min-h-11 items-center rounded-md border-l-4 px-3 py-2 text-sm ${
                       active
-                        ? "border-emerald-700 bg-slate-900 font-semibold text-white"
-                        : "border-transparent font-medium text-slate-800 hover:border-slate-400 hover:bg-slate-100 hover:text-slate-950"
+                        ? "border-[#6b1834] bg-[#54182f] font-semibold text-[#fff9ee]"
+                        : "border-transparent font-medium text-[#573842] hover:border-[#c49b53] hover:bg-[#f5e8cf] hover:text-[#35121f]"
                     }`}
                   >
                     {item.label}
@@ -113,7 +111,7 @@ export function MemberShell({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
+      <div className="winter-glass-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 shadow-sm">
         <div className="flex items-center gap-3">
           <button
             ref={menuButtonRef}
@@ -130,11 +128,11 @@ export function MemberShell({
           </button>
 
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+            <p className="portal-eyebrow text-xs">
               {clubName} — Club Member Portal
             </p>
-            <p className="text-sm text-slate-700">
-              Signed in as <strong className="text-slate-900">{userName}</strong> ({userEmail})
+            <p className="text-sm text-[#684b52]">
+              Signed in as <strong className="text-[#35121f]">{userName}</strong> ({userEmail})
               {" · "}
               <span className="font-semibold text-slate-900">{memberType}</span>
               {memberTitle ? ` — ${memberTitle}` : ""}
@@ -160,10 +158,10 @@ export function MemberShell({
             menuButtonRef.current?.focus();
           }
         }}
-        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-dvh w-80 max-w-[85vw] overflow-y-auto border-r border-slate-300 bg-white p-4 text-slate-900 shadow-2xl"
+            className="portal-drawer fixed inset-y-0 left-0 m-0 h-dvh max-h-dvh w-80 max-w-[85vw] overflow-y-auto p-4 text-slate-900 shadow-2xl"
       >
-        <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
-          <span className="text-sm font-bold text-slate-900">
+        <div className="mb-4 flex items-center justify-between border-b border-[#d7c398] pb-3">
+          <span className="text-sm font-bold text-[#481b2b]">
             Club Navigation
           </span>
           <button
@@ -171,7 +169,7 @@ export function MemberShell({
             autoFocus
             aria-label="Close club navigation menu"
             onClick={() => setDrawerOpen(false)}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-900 hover:bg-slate-100"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-[#d7c398] bg-[#fffaf0] text-[#481b2b] hover:bg-[#f5e8cf]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -182,7 +180,7 @@ export function MemberShell({
       </dialog>
 
       <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
-        <aside className="hidden rounded-lg border border-slate-200 bg-white p-4 shadow-sm lg:block">
+        <aside className="winter-glass-panel hidden rounded-2xl p-4 shadow-sm lg:block">
           <nav aria-label="Club member navigation">
             <MemberNavLinks />
           </nav>

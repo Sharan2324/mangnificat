@@ -133,7 +133,6 @@ test.describe("Magnificat 2026 Dedicated Countdown Page (/countdown)", () => {
         await expect(pageRoot.locator('a[href="/"]')).toBeVisible();
         await expect(pageRoot.locator('a[href="/events"]')).toBeVisible();
         await expect(pageRoot.locator('a[href="/schedule"]')).toBeVisible();
-        await expect(pageRoot.locator('a[href="/announcements"]')).toBeVisible();
 
         // WCAG 2.2.2 scene motion toggle works cleanly
         const pauseBtn = guestPage.getByRole("button", {

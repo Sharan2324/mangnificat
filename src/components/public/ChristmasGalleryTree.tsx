@@ -450,10 +450,10 @@ export function ChristmasGalleryTree({
                   )}
                   {activeItem.event && (
                     <Link
-                      href={`/events/${activeItem.event.slug}`}
+                      href="/events/calendar"
                       className="inline-flex min-h-11 items-center font-semibold text-[#54182F] underline hover:text-[#7E2346]"
                     >
-                      Event: {activeItem.event.title}
+                      Event: {activeItem.event.title} · Open Advent Calendar
                     </Link>
                   )}
                 </div>

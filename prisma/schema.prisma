@@ -107,25 +107,6 @@ enum TreasureHuntProgressStatus {
   SOLVED
 }
 
-enum AnnouncementPriority {
-  NORMAL
-  IMPORTANT
-  URGENT
-}
-
-enum AnnouncementAudience {
-  PUBLIC
-  STUDENTS
-  CLUB_MEMBERS
-  ALL_INTERNAL
-}
-
-enum AnnouncementStatus {
-  DRAFT
-  PUBLISHED
-  ARCHIVED
-}
-
 enum StorageProviderType {
   LOCAL
   S3
@@ -142,11 +123,6 @@ enum EmailDeliveryStatus {
   ACCEPTED_BY_PROVIDER
   FAILED
   RETRIED
-}
-
-enum CommunityReportStatus {
-  PENDING
-  DISMISSED
 }
 
 enum OrnamentType {
@@ -221,7 +197,6 @@ model User {
   moderatedGalleryItems     GalleryItem[]                  @relation("GalleryModeratedBy")
   authoredMemories          MemoryItem[]                   @relation("MemoryAuthor")
   moderatedMemories         MemoryItem[]                   @relation("MemoryModeratedBy")
-  createdAnnouncements      Announcement[]                 @relation("AnnouncementCreatedBy")
   updatedContentBlocks      PublicContentBlock[]           @relation("ContentBlockUpdatedBy")
   huntCaptainTeams          TreasureHuntTeam[]             @relation("TreasureHuntTeamCaptain")
   huntParticipations        TreasureHuntParticipant[]
@@ -230,10 +205,6 @@ model User {
   updatedSettings           PlatformSetting[]              @relation("PlatformSettingUpdatedBy")
   auditLogs                 AuditLog[]                     @relation("AuditLogActor")
   emailDeliveriesTriggered  EmailDeliveryLog[]             @relation("EmailTriggeredBy")
-  communityPosts            CommunityPost[]                @relation("CommunityPostAuthor")
-  communityPostLikes        CommunityPostLike[]            @relation("CommunityPostLikeUser")
-  communityPostReports      CommunityPostReport[]          @relation("CommunityPostReportReporter")
-  reviewedCommunityReports  CommunityPostReport[]          @relation("CommunityPostReportReviewer")
   treeWish                  TreeWish?                      @relation("TreeWishAuthor")
   moderatedTreeWishes       TreeWish[]                     @relation("TreeWishModeratedBy")
 
@@ -714,7 +685,7 @@ model UnsentLetter {
 }
 
 // ============================================================================
-// Community Content: Gallery, Memories, Announcements & Public CMS
+// Community Content: Gallery, Memories & Public CMS
 // ============================================================================
 
 model GalleryItem {
@@ -761,26 +732,6 @@ model MemoryItem {
   moderatedBy User?       @relation("MemoryModeratedBy", fields: [moderatedById], references: [id], onDelete: SetNull)
 
   @@index([moderationStatus, isFeatured, createdAt])
-}
-
-model Announcement {
-  id          String               @id @default(uuid()) @db.Uuid
-  title       String
-  body        String
-  priority    AnnouncementPriority @default(NORMAL)
-  audience    AnnouncementAudience @default(PUBLIC)
-  status      AnnouncementStatus   @default(DRAFT)
-  pinned      Boolean              @default(false)
-  publishAt   DateTime?
-  expiresAt   DateTime?
-  createdById String               @db.Uuid
-  createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
-
-  createdBy User @relation("AnnouncementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-
-  @@index([status, audience, pinned])
-  @@index([publishAt])
 }
 
 model PublicContentBlock {
@@ -1013,61 +964,6 @@ model EmailDeliveryLog {
   @@index([invitationId])
   @@index([eventId, batchKey])
   @@index([recipientEmail])
-}
-
-// ============================================================================
-// Club Members Only Community Board (Posts, Likes & Moderation Reports)
-// ============================================================================
-
-model CommunityPost {
-  id        String   @id @default(uuid()) @db.Uuid
-  authorId  String   @db.Uuid
-  title     String?
-  body      String
-  tag       String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  author  User                  @relation("CommunityPostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
-  likes   CommunityPostLike[]
-  reports CommunityPostReport[]
-
-  @@index([createdAt])
-  @@index([authorId, createdAt])
-}
-
-model CommunityPostLike {
-  id        String   @id @default(uuid()) @db.Uuid
-  postId    String   @db.Uuid
-  userId    String   @db.Uuid
-  createdAt DateTime @default(now())
-
-  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
-  user User          @relation("CommunityPostLikeUser", fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([postId, userId])
-  @@index([userId])
-}
-
-model CommunityPostReport {
-  id              String                @id @default(uuid()) @db.Uuid
-  postId          String                @db.Uuid
-  reporterId      String                @db.Uuid
-  reason          String
-  status          CommunityReportStatus @default(PENDING)
-  reviewedById    String?               @db.Uuid
-  reviewedAt      DateTime?
-  resolutionNotes String?
-  createdAt       DateTime              @default(now())
-  updatedAt       DateTime              @updatedAt
-
-  post       CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
-  reporter   User          @relation("CommunityPostReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
-  reviewedBy User?         @relation("CommunityPostReportReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
-
-  @@unique([postId, reporterId])
-  @@index([status, createdAt])
-  @@index([postId, status])
 }
 
 // ============================================================================

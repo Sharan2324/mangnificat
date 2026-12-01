@@ -1,3 +1,5 @@
+import { formatIstDate } from "@/lib/format/date";
+
 export type SantaPose =
   | "sleigh-arrive"
   | "lantern-wave"
@@ -231,12 +233,7 @@ export function resolveEventTheme(
     const dt =
       input.startsAt instanceof Date ? input.startsAt : new Date(input.startsAt);
     if (!Number.isNaN(dt.getTime())) {
-      const istStr = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Asia/Kolkata",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(dt);
+      const istStr = formatIstDate(dt);
       const match = istStr.match(/^2026-12-(\d{2})$/);
       if (match?.[1]) {
         const dayNum = Number(match[1]);
@@ -297,12 +294,12 @@ export const INTERACTIVE_CHRISTMAS_OBJECTS: readonly InteractiveStoryObject[] = 
   },
   {
     id: "mailbox",
-    label: "Mailbox",
-    tagline: "Public Notices & Postcards",
+    label: "Advent Letters",
+    tagline: "Nine Letters from Christmas",
     storyNote:
-      "Read official public announcements, pinned schedule alerts, and festive community notices approved for campus visitors.",
-    href: "/announcements",
-    ctaLabel: "Open Mailbox",
+      "Open each of the nine Christmas letters as its date arrives.",
+    href: "/events/calendar",
+    ctaLabel: "Open Advent Calendar",
     santaPose: "mailbox-peek",
   },
   {
@@ -317,32 +314,32 @@ export const INTERACTIVE_CHRISTMAS_OBJECTS: readonly InteractiveStoryObject[] = 
   },
   {
     id: "telephone",
-    label: "Telephone",
-    tagline: "Holiday Audio Corner",
+    label: "Christmas Audio",
+    tagline: "A Festive Soundtrack",
     storyNote:
-      "Toggle optional festival background music on demand (never autoplayed) and watch upcoming holiday voice-note updates.",
-    href: "/announcements",
-    ctaLabel: "See Notices & Audio",
+      "Return to the homepage to hear the Christmas soundtrack.",
+    href: "/",
+    ctaLabel: "Return Home",
     santaPose: "bell-cheer",
   },
   {
     id: "gift-box",
     label: "Gift Box",
-    tagline: "Featured Event Highlights",
+    tagline: "Festival Gallery",
     storyNote:
-      "Unwrap published campus highlights, featured festival moments, and community updates released by the organizing committee.",
-    href: "/announcements#highlights",
-    ctaLabel: "Unwrap Highlights",
+      "Browse curated photographs and memories from Magnificat.",
+    href: "/gallery",
+    ctaLabel: "Open Gallery",
     santaPose: "sleigh-arrive",
   },
   {
     id: "treasure-map",
     label: "Treasure Map",
-    tagline: "Dec 1–12 Schedule & Day Archive",
+    tagline: "Dec 1–12 Advent Event Calendar",
     storyNote:
-      "Navigate every published schedule slot across December 1–12 and revisit archived past festival days anytime.",
-    href: "/schedule",
-    ctaLabel: "Open Daily Map",
+      "Follow the nine scheduled festival letters across December 1–12 and revisit unlocked event chapters anytime.",
+    href: "/#advent-calendar",
+    ctaLabel: "Open Advent Calendar",
     santaPose: "compass-point",
   },
 ];

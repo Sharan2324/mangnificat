@@ -18,7 +18,6 @@ import { GET as publicOverviewGet } from "@/app/api/public/overview/route";
 import { GET as publicGalleryGet } from "@/app/api/public/gallery/route";
 import { GET as galleryGet } from "@/app/api/gallery/route";
 import { GET as publicScheduleGet } from "@/app/api/public/schedule/route";
-import { GET as publicAnnouncementsGet } from "@/app/api/public/announcements/route";
 import {
   getPublicEventBySlug,
   listPublicContentBlocks,
@@ -202,27 +201,6 @@ describe("Phase 4 Public API & Strict Privacy Boundary Suite", () => {
       ],
     });
 
-    // Announcements: 1 public published vs 1 CLUB_MEMBERS notice
-    await prisma.announcement.createMany({
-      data: [
-        {
-          title: "Public Tree Lighting Notice",
-          body: "Join us in the quad at 6 PM IST.",
-          audience: "PUBLIC",
-          status: "PUBLISHED",
-          pinned: true,
-          createdById: admin.id,
-        },
-        {
-          title: "Internal Volunteer Duty Roster",
-          body: "Secret volunteer schedule.",
-          audience: "CLUB_MEMBERS",
-          status: "PUBLISHED",
-          createdById: admin.id,
-        },
-      ],
-    });
-
     // Public content blocks: 1 general, 1 unlocked Day 1 (Dec 1), 1 future Day 10 (Dec 10)
     await prisma.publicContentBlock.createMany({
       data: [
@@ -312,15 +290,6 @@ describe("Phase 4 Public API & Strict Privacy Boundary Suite", () => {
     expect((await schedRes.json()).data.items.map((i: { title: string }) => i.title)).toEqual([
       "Choir Performance Slot",
     ]);
-
-    const annRes = await publicAnnouncementsGet(
-      getRequest("http://127.0.0.1:3100/api/public/announcements"),
-      {}
-    );
-    expect(annRes.status).toBe(200);
-    expect(
-      (await annRes.json()).data.announcements.map((a: { title: string }) => a.title)
-    ).toEqual(["Public Tree Lighting Notice"]);
 
     // 2. Guest cannot access CLUB_ONLY or DRAFT slugs via getPublicEventBySlug
     await expect(getPublicEventBySlug(null, "starlight-carols")).resolves.toMatchObject({
