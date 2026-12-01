@@ -64,3 +64,25 @@ npm run test
 npm run test:e2e
 npm run build
 ```
+
+---
+
+## Production Docker Image
+
+The production image uses Next.js standalone output and listens on port `3000`.
+Build it from the repository root:
+
+```bash
+docker build -t magnificat:local .
+```
+
+Run it with production settings supplied at runtime (never bake secrets into the image):
+
+```bash
+docker run --rm -p 3000:3000 --env-file .env.production magnificat:local
+```
+
+Production startup requires `DATABASE_URL`, `APP_URL` (HTTPS), `SESSION_SECRET`,
+and `INVITATION_HMAC_SECRET`. Set `RESEND_API_KEY` and `EMAIL_FROM` when email
+delivery is enabled. Database migrations are not run by the container entrypoint;
+review and apply them as a separate deployment step after backing up the target database.

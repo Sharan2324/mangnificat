@@ -1,0 +1,37 @@
+# Dependencies and generated build output
+node_modules
+.next
+.next-*
+out
+coverage
+playwright-report
+test-results
+blob-report
+
+# Git metadata and local tooling
+.git
+.github
+.codex
+.agents
+.oci
+audit-reference
+QA
+mangificat_website
+
+# Secrets and local runtime data
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+storage/uploads
+storage/test-uploads
+storage/test-unit-uploads
+storage/e2e-uploads
+storage/tmp
+.prisma-dev
+
+# Local operating-system files
+.DS_Store
+Thumbs.db
