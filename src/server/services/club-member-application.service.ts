@@ -21,7 +21,7 @@ export async function submitClubMemberApplication(input: {
   const keyPart = input.ipAddress ?? "unknown";
   await enforceRateLimit({
     key: `club-application:ip:${keyPart}`,
-    maxAttempts: 5,
+    maxAttempts: 150,
     windowSeconds: 60 * 60,
     message: "Too many applications from this address. Please try again later.",
   });
