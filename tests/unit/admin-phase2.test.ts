@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { generateSecretSantaDerangement } from "@/lib/algorithms/secret-santa";
 import { BadRequestError } from "@/lib/errors/app-error";
 import {
   DEFAULT_ROLE_PERMISSIONS,
@@ -8,38 +7,11 @@ import {
 import { buildCsvDocument, sanitizeCsvCell } from "@/lib/security/csv";
 import {
   createScheduleItemSchema,
-  createTreasureHuntClueSchema,
   parseUuidParam,
   upsertPlatformSettingSchema,
 } from "@/lib/validation/admin-schemas";
 
 describe("Phase 2 Admin Unit Tests", () => {
-  it("generates valid bijective Secret Santa derangements with zero self-matches", () => {
-    for (const size of [2, 3, 5, 25]) {
-      const ids = Array.from({ length: size }, (_, i) => `p-${i}`);
-      for (let run = 0; run < 20; run += 1) {
-        const pairs = generateSecretSantaDerangement(ids);
-        expect(pairs).toHaveLength(size);
-
-        const givers = new Set(pairs.map((p) => p.giverId));
-        const receivers = new Set(pairs.map((p) => p.receiverId));
-        expect(givers.size).toBe(size);
-        expect(receivers.size).toBe(size);
-
-        for (const pair of pairs) {
-          expect(pair.giverId).not.toBe(pair.receiverId);
-        }
-      }
-    }
-
-    expect(() => generateSecretSantaDerangement(["only-one"])).toThrow(
-      /At least 2 participants/
-    );
-    expect(() => generateSecretSantaDerangement(["dup", "dup"])).toThrow(
-      /Duplicate participant/
-    );
-  });
-
   it("neutralizes spreadsheet formula injection in CSV export cells", () => {
     expect(sanitizeCsvCell("=CMD|' /C calc'!A0")).toBe("'=CMD|' /C calc'!A0");
     expect(sanitizeCsvCell("+1+1")).toBe("'+1+1");
@@ -80,15 +52,6 @@ describe("Phase 2 Admin Unit Tests", () => {
     ).toBe(true);
 
     expect(
-      createTreasureHuntClueSchema.safeParse({
-        orderIndex: 1,
-        title: "Bell Tower",
-        prompt: "Find the golden star near the bell tower",
-        answer: "NORTH-STAR",
-      }).success
-    ).toBe(true);
-
-    expect(
       upsertPlatformSettingSchema.safeParse({
         key: "oversized.key",
         category: "test",
@@ -100,12 +63,10 @@ describe("Phase 2 Admin Unit Tests", () => {
   it("ensures non-admin roles never receive Phase 2 moderation or management permissions", () => {
     const adminPerms = new Set(DEFAULT_ROLE_PERMISSIONS.ADMIN);
     expect(adminPerms.has(PERMISSIONS.SCHEDULE_MANAGE)).toBe(true);
-    expect(adminPerms.has(PERMISSIONS.SECRET_SANTA_MANAGE)).toBe(true);
     expect(adminPerms.has(PERMISSIONS.CONTENT_MANAGE)).toBe(true);
 
     const privilegedPerms = [
       PERMISSIONS.SCHEDULE_MANAGE,
-      PERMISSIONS.SECRET_SANTA_MANAGE,
       PERMISSIONS.GALLERY_MODERATE,
       PERMISSIONS.MEMORIES_MODERATE,
       PERMISSIONS.CONTENT_MANAGE,

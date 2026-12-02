@@ -17,6 +17,7 @@ export async function getAdminDashboardOverview(actor: AuthUserContext) {
     activeClubMembers,
     activeClubs,
     pendingInvitations,
+    pendingClubMemberApplications,
     eventsByStatus,
     scheduleTotal,
     schedulePublished,
@@ -28,8 +29,6 @@ export async function getAdminDashboardOverview(actor: AuthUserContext) {
     pendingLetters,
     pendingGallery,
     pendingMemories,
-    secretSantaCampaigns,
-    treasureHunts,
     recentAuditLogs,
   ] = await Promise.all([
     prisma.user.count(),
@@ -50,6 +49,7 @@ export async function getAdminDashboardOverview(actor: AuthUserContext) {
     prisma.invitation.count({
       where: { status: "PENDING", expiresAt: { gt: new Date() } },
     }),
+    prisma.clubMemberApplication.count({ where: { status: "PENDING" } }),
     prisma.event.groupBy({
       by: ["publicationStatus"],
       _count: { _all: true },
@@ -67,8 +67,6 @@ export async function getAdminDashboardOverview(actor: AuthUserContext) {
     prisma.unsentLetter.count({ where: { moderationStatus: "PENDING" } }),
     prisma.galleryItem.count({ where: { moderationStatus: "PENDING" } }),
     prisma.memoryItem.count({ where: { moderationStatus: "PENDING" } }),
-    prisma.secretSantaCampaign.count(),
-    prisma.treasureHuntConfig.count(),
     prisma.auditLog.findMany({
       orderBy: { createdAt: "desc" },
       take: 10,
@@ -101,6 +99,7 @@ export async function getAdminDashboardOverview(actor: AuthUserContext) {
       activeClubMembers,
       activeClubs,
       pendingInvitations,
+      pendingClubMemberApplications,
     },
     events: {
       total: eventsTotal,
@@ -128,10 +127,6 @@ export async function getAdminDashboardOverview(actor: AuthUserContext) {
       pendingGallery,
       pendingMemories,
       totalPending: pendingLetters + pendingGallery + pendingMemories,
-    },
-    activities: {
-      secretSantaCampaigns,
-      treasureHunts,
     },
     recentAuditLogs,
   };

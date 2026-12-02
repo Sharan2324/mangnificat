@@ -226,7 +226,7 @@ test.describe("Phase 3 Complete Club Member Portal End-to-End", () => {
     ).toBeVisible({ timeout: 15_000 });
     await assertAccessibleCleanPage(page, pageErrors, consoleErrors);
 
-    // Verify Club Member cannot read Secret Santa pairings or Admin portal
+    // Verify Club Member cannot access the Admin portal
     await page.goto("/admin");
     await expect(page.locator("main").getByRole("alert")).toContainText(
       "Access denied",

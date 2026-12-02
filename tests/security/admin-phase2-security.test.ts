@@ -37,13 +37,6 @@ import {
 import { GET as rolesGet } from "@/app/api/admin/roles/route";
 import { PUT as permPut } from "@/app/api/admin/users/[id]/permissions/route";
 import { GET as participationGet } from "@/app/api/admin/participation/route";
-import {
-  GET as santaGet,
-  POST as santaPost,
-} from "@/app/api/admin/secret-santa/route";
-import { POST as santaMatchPost } from "@/app/api/admin/secret-santa/[id]/match/route";
-import { GET as santaPairsGet } from "@/app/api/admin/secret-santa/[id]/pairs/route";
-import { GET as huntGet } from "@/app/api/admin/treasure-hunt/route";
 import { GET as galleryGet } from "@/app/api/admin/gallery/route";
 import { GET as memoriesGet } from "@/app/api/admin/memories/route";
 import { GET as contentGet } from "@/app/api/admin/content/route";
@@ -52,8 +45,6 @@ import {
   PUT as settingsPut,
 } from "@/app/api/admin/settings/route";
 import { GET as mediaGet } from "@/app/api/admin/media/route";
-
-const DUMMY_UUID = "00000000-0000-4000-8000-000000000001";
 
 async function seedActors() {
   const prisma = await startIsolatedTestDatabase();
@@ -147,28 +138,6 @@ describe("Phase 2 Admin Authorization & Privacy Boundaries", () => {
           getRequest("http://127.0.0.1:3100/api/admin/participation"),
           {}
         ),
-      () => santaGet(getRequest("http://127.0.0.1:3100/api/admin/secret-santa"), {}),
-      () =>
-        santaPost(
-          jsonPostRequest("http://127.0.0.1:3100/api/admin/secret-santa", {}),
-          {}
-        ),
-      () =>
-        santaMatchPost(
-          jsonPostRequest(
-            `http://127.0.0.1:3100/api/admin/secret-santa/${DUMMY_UUID}/match`,
-            {}
-          ),
-          { params: Promise.resolve({ id: DUMMY_UUID }) }
-        ),
-      () =>
-        santaPairsGet(
-          getRequest(
-            `http://127.0.0.1:3100/api/admin/secret-santa/${DUMMY_UUID}/pairs`
-          ),
-          { params: Promise.resolve({ id: DUMMY_UUID }) }
-        ),
-      () => huntGet(getRequest("http://127.0.0.1:3100/api/admin/treasure-hunt"), {}),
       () => galleryGet(getRequest("http://127.0.0.1:3100/api/admin/gallery"), {}),
       () => memoriesGet(getRequest("http://127.0.0.1:3100/api/admin/memories"), {}),
       () => contentGet(getRequest("http://127.0.0.1:3100/api/admin/content"), {}),

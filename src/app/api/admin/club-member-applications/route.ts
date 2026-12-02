@@ -6,33 +6,32 @@ import {
   withApiHandler,
 } from "@/lib/http/api-response";
 import {
-  createSecretSantaCampaign,
-  listSecretSantaCampaigns,
-} from "@/server/services/secret-santa.service";
+  listClubMemberApplications,
+  reviewClubMemberApplication,
+} from "@/server/services/club-member-application.service";
 
 export const dynamic = "force-dynamic";
 
 export const GET = withApiHandler(
-  "GET /api/admin/secret-santa",
+  "GET /api/admin/club-member-applications",
   async (_req, { requestId }) => {
     const { user } = await requireAuthenticatedUser();
-    const campaigns = await listSecretSantaCampaigns(user);
-    return okResponse({ campaigns }, requestId, 200);
+    const applications = await listClubMemberApplications(user);
+    return okResponse({ applications }, requestId, 200);
   }
 );
 
-export const POST = withApiHandler(
-  "POST /api/admin/secret-santa",
+export const PATCH = withApiHandler(
+  "PATCH /api/admin/club-member-applications",
   async (req, { requestId }) => {
     const { user } = await requireAuthenticatedUser();
-    const body = await parseJsonBody(req);
-    const campaign = await createSecretSantaCampaign({
+    const result = await reviewClubMemberApplication({
       actor: user,
-      payload: body,
+      payload: await parseJsonBody(req),
       requestId,
       ipAddress: getClientIp(req),
       userAgent: req.headers.get("user-agent"),
     });
-    return okResponse({ campaign }, requestId, 201);
+    return okResponse(result, requestId, 200);
   }
 );

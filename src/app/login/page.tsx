@@ -49,12 +49,13 @@ export default async function LoginPage({
             part in this year&apos;s celebration.
           </p>
           <p className="login-card__note">
-            Portal access is for invited Club Members and Administrators.
+            Portal access is for approved Club Members and Administrators.
           </p>
+          <p className="mt-4 text-sm text-[#f4e5c5]">Need a club account? <Link className="font-semibold underline" href="/signup">Apply to join</Link></p>
         </div>
         <div className="login-card__form">
           <h2 id="login-form-heading">Sign in to Magnificat</h2>
-          <p>Use your invited college or administrator account.</p>
+          <p>Use your approved club member or administrator account.</p>
           <LoginForm nextPath={nextPath} />
         </div>
       </div>

@@ -15,7 +15,7 @@ This guide summarizes the exact database architecture found in the Magnificat re
 | **Target Host Mode** | Configured for **localhost PostgreSQL** (`127.0.0.1:51214` via `@prisma/dev` or `127.0.0.1:5432` via local PostgreSQL) |
 | **`.env.example` / `.env` Status** | [`.env.example`](file:///c:/Users/Sharan%20Biju/Documents/doc/MCA/mmm/MAGNIFICATE/.env.example) is present; `.env` is present in the workspace root (gitignored; secret values omitted) |
 | **Documentation** | No `README.md` exists; setup instructions are in [SETUP.md](file:///c:/Users/Sharan%20Biju/Documents/doc/MCA/mmm/MAGNIFICATE/SETUP.md) |
-| **Migrations Ready (`6`)** | `20261125190834_init`, `20261125195440_phase2_admin_models`, `20261126020500_secret_santa_club_ownership`, `20261126080500_phase3_club_member_portal`, `20261126093000_phase3_single_organizing_club_and_integrity`, `20261126103000_phase3_blocker_check_constraints` |
+| **Migration History (`14`)** | `20261125190834_init`, `20261125195440_phase2_admin_models`, `20261126020500_secret_santa_club_ownership`, `20261126080500_phase3_club_member_portal`, `20261126093000_phase3_single_organizing_club_and_integrity`, `20261126103000_phase3_blocker_check_constraints`, `20261126211500_resend_email_integration`, `20261126234500_admin_only_gallery_media_permissions`, `20261128070000_club_community_posts`, `20261129000000_tree_wish`, `20261201100000_remove_announcement_community`, `20261202100000_remove_treasure_hunt`, `20261202110000_remove_secret_santa`, `20261202120000_club_member_applications` |
 | **Current Port Status** | Neither port `51214` (`@prisma/dev`) nor port `5432` (PostgreSQL) is currently listening |
 
 ---
@@ -125,4 +125,4 @@ The repository includes an idempotent seed script at [prisma/seed.ts](file:///c:
    ```
    - In non-production environments, `prisma/seed.ts` hashes `SEED_ADMIN_PASSWORD` with `scrypt` (`hashPassword`), upserts the `User` with `status: "ACTIVE"`, and assigns the `ADMIN` role.
    - In `NODE_ENV=production`, `prisma/seed.ts` intentionally skips `SEED_ADMIN_*` creation for security.
-3. After confirming admin login at `http://localhost:3000/login`, clear `SEED_ADMIN_PASSWORD` from `.env` (or leave all `SEED_ADMIN_*` values empty) and onboard additional `STUDENT` / `CLUB_MEMBER` / `ADMIN` accounts strictly through the Admin Portal invitation flow.
+3. After confirming admin login at `http://localhost:3000/login`, clear `SEED_ADMIN_PASSWORD` from `.env` (or leave all `SEED_ADMIN_*` values empty). Club members may apply at `/signup`; an administrator reviews applications under **Admin Portal → Member Applications**. Other account roles continue to use the Admin Portal invitation flow.

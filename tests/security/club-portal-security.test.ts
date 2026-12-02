@@ -45,7 +45,6 @@ import { POST as clubMemoriesPost } from "@/app/api/club/submissions/memories/ro
 import { GET as clubActivityGet } from "@/app/api/club/activity/route";
 import { GET as adminUsersGet } from "@/app/api/admin/users/route";
 import { GET as adminAuditGet } from "@/app/api/admin/audit-logs/route";
-import { GET as santaPairsGet } from "@/app/api/admin/secret-santa/[id]/pairs/route";
 
 async function loginAs(email: string): Promise<string> {
   clearMockSessionCookie();
@@ -218,15 +217,6 @@ describe("Phase 3 Club Member Portal Security, Isolation & Tier Enforcement", ()
       },
     });
 
-    const secretSantaCampaign = await prisma.secretSantaCampaign.create({
-      data: {
-        clubId: orgClub.id,
-        year: 2026,
-        title: "Org Santa 2026",
-        createdById: nonMemberAdmin.id,
-      },
-    });
-
     const privateAsset = await prisma.mediaAsset.create({
       data: {
         storageProvider: "LOCAL",
@@ -255,7 +245,6 @@ describe("Phase 3 Club Member Portal Security, Isolation & Tier Enforcement", ()
       unassignedEvent,
       reg,
       unassignedReg,
-      secretSantaCampaign,
       privateAsset,
     };
   }
@@ -306,7 +295,7 @@ describe("Phase 3 Club Member Portal Security, Isolation & Tier Enforcement", ()
     }
   });
 
-  it("enforces assignment scopes, IDOR protection, tier restrictions, admin blocking & Secret Santa pairing privacy", async () => {
+  it("enforces assignment scopes, IDOR protection, tier restrictions, and admin blocking", async () => {
     const w = await seedSecurityWorld();
     const volToken = await loginAs(w.volunteer.email);
     setMockSessionCookie(volToken);
@@ -484,24 +473,13 @@ describe("Phase 3 Club Member Portal Security, Isolation & Tier Enforcement", ()
     });
     expect(remainingStaleRolePerms).toBe(0);
 
-    // 4. Club member blocked from Admin APIs & Secret Santa pairings
+    // 4. Club member blocked from Admin APIs
     expect(
       (await adminUsersGet(getRequest("http://127.0.0.1:3100/api/admin/users"), {})).status
     ).toBe(403);
     expect(
       (await adminAuditGet(getRequest("http://127.0.0.1:3100/api/admin/audit-logs"), {})).status
     ).toBe(403);
-    expect(
-      (
-        await santaPairsGet(
-          getRequest(
-            `http://127.0.0.1:3100/api/admin/secret-santa/${w.secretSantaCampaign.id}/pairs`
-          ),
-          { params: Promise.resolve({ id: w.secretSantaCampaign.id }) }
-        )
-      ).status
-    ).toBe(403);
-
     // Check unused import/override sanity: granting PARTICIPATION_UPDATE permission override via Admin enables PATCH
     const partPerm = await w.prisma.permission.findUniqueOrThrow({
       where: { key: PERMISSIONS.PARTICIPATION_UPDATE },

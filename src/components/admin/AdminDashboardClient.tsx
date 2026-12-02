@@ -14,6 +14,7 @@ interface DashboardOverview {
     activeClubMembers: number;
     activeClubs: number;
     pendingInvitations: number;
+    pendingClubMemberApplications: number;
   };
   events: {
     total: number;
@@ -36,7 +37,6 @@ interface DashboardOverview {
     pendingMemories: number;
     totalPending: number;
   };
-  activities: { secretSantaCampaigns: number; treasureHunts: number };
   recentAuditLogs: Array<{
     id: string;
     action: string;
@@ -88,6 +88,12 @@ export function AdminDashboardClient({
       href: "/admin/club-members",
     },
     {
+      label: "Member Applications",
+      value: overview.users.pendingClubMemberApplications,
+      detail: "Awaiting membership verification",
+      href: "/admin/club-member-applications",
+    },
+    {
       label: "Festival Events",
       value: overview.events.total,
       detail: `${overview.events.published} published / ${overview.events.draft} draft`,
@@ -116,14 +122,6 @@ export function AdminDashboardClient({
       value: overview.moderation.totalPending,
       detail: `${overview.moderation.pendingLetters} letters, ${overview.moderation.pendingGallery} gallery, ${overview.moderation.pendingMemories} memories`,
       href: "/admin/letters",
-    },
-    {
-      label: "Special Activities",
-      value:
-        overview.activities.secretSantaCampaigns +
-        overview.activities.treasureHunts,
-      detail: `${overview.activities.secretSantaCampaigns} Secret Santa / ${overview.activities.treasureHunts} Treasure Hunts`,
-      href: "/admin/secret-santa",
     },
   ];
 

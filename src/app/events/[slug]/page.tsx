@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ChristmasEventLetter } from "@/components/public/ChristmasEventLetter";
 import {
   getChristmasAdventEventBySlug,
   resolveChristmasAdventEventAccess,
 } from "@/lib/festival/christmas-advent";
 import { getCurrentAuthContext } from "@/lib/auth/session";
+import { getOrganizingClubMembership } from "@/lib/permissions/policy";
 
 export const dynamic = "force-dynamic";
 
@@ -43,18 +44,24 @@ export default async function EventDetailPage({
     notFound();
   }
 
-  let displayName: string | null = null;
+  let auth = null;
   try {
-    const auth = await getCurrentAuthContext();
-    displayName = auth?.user.name ?? null;
+    auth = await getCurrentAuthContext();
   } catch {
-    displayName = null;
+    auth = null;
+  }
+
+  if (!previewMode && !getOrganizingClubMembership(auth?.user)) {
+    if (!auth) {
+      redirect(`/login?next=${encodeURIComponent(`/events/${slug}`)}`);
+    }
+    notFound();
   }
 
   return (
     <ChristmasEventLetter
       event={access.event}
-      displayName={displayName}
+      displayName={auth?.user.name ?? null}
       previewMode={previewMode}
     />
   );

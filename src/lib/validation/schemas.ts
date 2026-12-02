@@ -59,6 +59,17 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Password is required").max(128),
 });
 
+export const clubMemberApplicationSchema = z.object({
+  email: emailSchema,
+  name: z.string().trim().min(2, "Enter your full name").max(120),
+  password: passwordSchema,
+});
+
+export const reviewClubMemberApplicationSchema = z.object({
+  applicationId: z.string().uuid(),
+  decision: z.enum(["APPROVE", "REJECT"]),
+});
+
 export const roleKeySchema = z.enum(["ADMIN", "CLUB_MEMBER", "STUDENT"]);
 export const invitableRoleSchema = z.enum(["STUDENT", "CLUB_MEMBER", "ADMIN"]);
 export const clubMemberTypeSchema = z.enum([

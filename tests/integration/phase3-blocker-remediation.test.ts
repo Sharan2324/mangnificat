@@ -40,15 +40,6 @@ import {
   POST as adminSchedulePost,
 } from "@/app/api/admin/schedule/route";
 import { PATCH as adminSchedulePatch } from "@/app/api/admin/schedule/[id]/route";
-import {
-  POST as adminHuntPost,
-} from "@/app/api/admin/treasure-hunt/route";
-import { PATCH as adminHuntPatch } from "@/app/api/admin/treasure-hunt/[id]/route";
-import {
-  PATCH as adminHuntCluePatch,
-  POST as adminHuntCluePost,
-} from "@/app/api/admin/treasure-hunt/[id]/clues/route";
-import { POST as adminHuntVerifyPost } from "@/app/api/admin/treasure-hunt/[id]/verify/route";
 import { POST as mediaPost } from "@/app/api/media/route";
 import { GET as mediaGet } from "@/app/api/media/[id]/route";
 import { POST as adminGalleryPost } from "@/app/api/admin/gallery/route";
@@ -458,47 +449,10 @@ describe("Phase 3 Blocker Remediation Adversarial Integration & Concurrency Suit
     ).rejects.toThrow();
   });
 
-  it("prevents concurrent double scoring in Treasure Hunt verify and Participation sync (MAG-P2-DEF-003)", async () => {
+  it("prevents duplicate Participation sync and creation (MAG-P2-DEF-003)", async () => {
     const { prisma, admin, students } = await seedActors();
     const adminToken = await loginAs("admin.rem@college.edu");
     setMockSessionCookie(adminToken);
-
-    // Create hunt + clue + participant
-    const huntId = (
-      await (
-        await adminHuntPost(
-          jsonPostRequest("http://127.0.0.1:3100/api/admin/treasure-hunt", {
-            slug: "concurrent-hunt-2026",
-            title: "Concurrent Hunt",
-            description: "Concurrency check hunt.",
-            isActive: true,
-          }),
-          {}
-        )
-      ).json()
-    ).data.hunt.id as string;
-
-    const clueId = (
-      await (
-        await adminHuntCluePost(
-          jsonPostRequest(`http://127.0.0.1:3100/api/admin/treasure-hunt/${huntId}/clues`, {
-            orderIndex: 1,
-            title: "Bells",
-            prompt: "Find the chapel bell.",
-            clueType: "MANUAL_MARSHAL",
-            answer: "SILVER-BELL",
-            points: 50,
-          }),
-          { params: Promise.resolve({ id: huntId }) }
-        )
-      ).json()
-    ).data.clue.id as string;
-
-    const participant = await prisma.treasureHuntParticipant.create({
-      data: { huntId, userId: students[0]!.id },
-    });
-
-    // 4-way parallel marshal verifications -> total awarded MUST equal 50
     const adminActor = {
       id: admin.id,
       email: admin.email,
@@ -513,47 +467,6 @@ describe("Phase 3 Blocker Remediation Adversarial Integration & Concurrency Suit
       clubMemberships: [],
       eventAssignments: [],
     };
-    const { marshalVerifyClue } = await import(
-      "@/server/services/treasure-hunt.service"
-    );
-
-    const verifyResults = await Promise.all([
-      marshalVerifyClue({
-        actor: adminActor,
-        huntId,
-        payload: { clueId, participantId: participant.id, isCorrect: true },
-      }),
-      marshalVerifyClue({
-        actor: adminActor,
-        huntId,
-        payload: { clueId, participantId: participant.id, isCorrect: true },
-      }),
-      marshalVerifyClue({
-        actor: adminActor,
-        huntId,
-        payload: { clueId, participantId: participant.id, isCorrect: true },
-      }),
-      marshalVerifyClue({
-        actor: adminActor,
-        huntId,
-        payload: { clueId, participantId: participant.id, isCorrect: true },
-      }),
-    ]);
-
-    const sumAwarded = verifyResults.reduce((acc, r) => acc + r.pointsAwarded, 0);
-    expect(sumAwarded).toBe(50);
-
-    const finalParticipant = await prisma.treasureHuntParticipant.findUniqueOrThrow({
-      where: { id: participant.id },
-    });
-    expect(finalParticipant.score).toBe(50);
-
-    // SQL CHECK prevents negative score
-    await expect(
-      prisma.$executeRaw`
-        UPDATE "TreasureHuntParticipant" SET "score" = -1 WHERE "id" = ${participant.id}::uuid
-      `
-    ).rejects.toThrow();
 
     // Admin Participation Sync & Create concurrency
     const evRes = await eventsPost(
@@ -644,19 +557,6 @@ describe("Phase 3 Blocker Remediation Adversarial Integration & Concurrency Suit
     ]);
     expect([p1.status, p2.status].sort()).toEqual([201, 409]);
 
-    // Verify hunt & clue verify HTTP endpoint also works after concurrency
-    expect(
-      (
-        await adminHuntVerifyPost(
-          jsonPostRequest(`http://127.0.0.1:3100/api/admin/treasure-hunt/${huntId}/verify`, {
-            clueId,
-            participantId: participant.id,
-            isCorrect: true,
-          }),
-          { params: Promise.resolve({ id: huntId }) }
-        )
-      ).status
-    ).toBe(200);
   });
 
   it("enforces Admin registration capacity, check-in invariants (MAG-P2-DEF-005), schedule bounds/overlaps (MAG-P2-DEF-006), and RBAC (MAG-P2-DEF-009)", async () => {
@@ -987,28 +887,6 @@ describe("Phase 3 Blocker Remediation Adversarial Integration & Concurrency Suit
         ).status
       ).toBe(403);
 
-      expect(
-        (
-          await adminHuntPatch(
-            jsonPatchRequest(`http://127.0.0.1:3100/api/admin/treasure-hunt/${evId}`, {
-              title: "Hacked",
-            }),
-            { params: Promise.resolve({ id: evId }) }
-          )
-        ).status
-      ).toBe(403);
-
-      expect(
-        (
-          await adminHuntCluePatch(
-            jsonPatchRequest(`http://127.0.0.1:3100/api/admin/treasure-hunt/${evId}/clues`, {
-              clueId: evId,
-              title: "Hacked",
-            }),
-            { params: Promise.resolve({ id: evId }) }
-          )
-        ).status
-      ).toBe(403);
     }
 
     // Authorized Admin letter delete succeeds with audit log

@@ -23,7 +23,7 @@ Magnificat is built as a **single unified full-stack Next.js (App Router, TypeSc
 │                                       ▼                                 │
 │           Shared Domain Services (src/server/services/*)                │
 │  auth · invitation · user · event · letter · media · audit · dashboard  │
-│  schedule · club · participation · secret-santa · treasure-hunt         │
+│  schedule · club · participation                                       │
 │  community (gallery/memories/announcements/content) · settings          │
 │                                       │                                 │
 │         ┌─────────────────────────────┼─────────────────────────┐       │
@@ -116,8 +116,8 @@ All Route Handlers wrap logic in `withApiHandler(routeLabel, handler)` (`src/lib
 
 ## 8. How Future Portals Connect
 
-- **Phase 2 (Admin Portal — Complete, Pre-Phase 3 Corrected):** Implemented `/admin` layout guard + 17 interactive `/admin/*` UI modules and `/api/admin/*` endpoints built atop shared domain services in `src/server/services/*`. Pre-Phase 3 review aligned `SecretSantaCampaign` to club ownership (`clubId` FK + `(clubId, year)` composite uniqueness), added club-scoped coordinator authorization (`canAdministerClubSecretSanta`), enforced active `ClubMembership` participant eligibility, and added privacy-isolated assignment lookup (`getMySecretSantaAssignment`).
-- **Phase 3 (Club Member Portal):** Builds `/member/*` pages and `/api/club/*` routes calling the exact same event, registration, participation, club Secret Santa, and media services, filtered by `ClubMembership`, `MemberResponsibility`, and `EventAssignment` guards.
+- **Phase 2 (Admin Portal):** Implements the `/admin` layout guard and interactive `/admin/*` modules and `/api/admin/*` endpoints on shared domain services in `src/server/services/*`.
+- **Phase 3 (Club Member Portal):** Builds `/member/*` pages and `/api/club/*` routes using shared event, registration, participation, and media services, filtered by `ClubMembership`, `MemberResponsibility`, and `EventAssignment` guards.
 - **Phase 4 (Public Website & Student Portal):** Renders the 2D `Christmas 2026 — Santa's Christmas Journey` experience and student dashboard backed by `GET /api/events`, `POST /api/events/[id]/register`, `GET/POST /api/letters`, and Phase 4 features meeting these explicit acceptance criteria:
   - **Daily Event Publication:** Content for each festival day (December 1–12, 2026) unlocks at midnight (`00:00:00`) in **`Asia/Kolkata`**; previously released days and the archive remain accessible during December 1–12 while future days remain unavailable until their `Asia/Kolkata` release date.
   - **A Call from Christmas:** Supports 3 admin-configured prerecorded voice notes, randomly assigned once per authenticated user and persisted in PostgreSQL so page reloads never regenerate or reassign a different voice note.

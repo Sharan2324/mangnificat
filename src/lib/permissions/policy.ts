@@ -219,37 +219,6 @@ export function canAccessUserResource(
   return hasPermission(actor, elevatedPermission);
 }
 
-export function getAdministeredSecretSantaClubIds(
-  user: AuthUserContext | null | undefined
-): string[] | "ALL" {
-  if (!user || user.status !== "ACTIVE") return [];
-  if (!hasPermission(user, PERMISSIONS.SECRET_SANTA_MANAGE)) return [];
-  if (hasRole(user, "ADMIN")) return "ALL";
-
-  // Secret Santa is exclusively for active members of the single active Organizing Club.
-  return user.clubMemberships
-    .filter(
-      (m) =>
-        m.isActive &&
-        m.isOrganizingClub === true &&
-        m.clubIsActive !== false &&
-        (m.memberType === "REPRESENTATIVE" ||
-          m.memberType === "ORGANIZING_TEAM" ||
-          m.responsibilities.includes("secret_santa") ||
-          m.responsibilities.includes("secret_santa.manage"))
-    )
-    .map((m) => m.clubId);
-}
-
-export function canAdministerClubSecretSanta(
-  user: AuthUserContext | null | undefined,
-  clubId: string
-): boolean {
-  const scope = getAdministeredSecretSantaClubIds(user);
-  if (scope === "ALL") return true;
-  return scope.includes(clubId);
-}
-
 /**
  * Returns the user's active membership in the single designated Organizing Club.
  * Requires ACTIVE user status, CLUB_MEMBER or ADMIN role, active club membership,

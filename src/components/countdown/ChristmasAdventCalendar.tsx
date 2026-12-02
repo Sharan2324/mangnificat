@@ -14,10 +14,14 @@ export function ChristmasAdventCalendar({
   snapshot,
   canTogglePreview = false,
   previewMode = false,
+  canOpenEvents = false,
+  isSignedIn = false,
 }: {
   snapshot: ChristmasAdventCalendarSnapshot;
   canTogglePreview?: boolean;
   previewMode?: boolean;
+  canOpenEvents?: boolean;
+  isSignedIn?: boolean;
 }) {
   const router = useRouter();
 
@@ -95,7 +99,13 @@ export function ChristmasAdventCalendar({
 
         <ol className={styles.grid} aria-label="Nine Christmas event doors">
           {snapshot.events.map((event) => (
-            <AdventDoor key={event.slug} event={event} previewMode={previewMode} />
+            <AdventDoor
+              key={event.slug}
+              event={event}
+              previewMode={previewMode}
+              canOpenEvents={canOpenEvents}
+              isSignedIn={isSignedIn}
+            />
           ))}
         </ol>
 
@@ -110,9 +120,13 @@ export function ChristmasAdventCalendar({
 function AdventDoor({
   event,
   previewMode,
+  canOpenEvents,
+  isSignedIn,
 }: {
   event: ChristmasAdventCalendarSnapshot["events"][number];
   previewMode: boolean;
+  canOpenEvents: boolean;
+  isSignedIn: boolean;
 }) {
   const router = useRouter();
   const { effectiveAnimationsEnabled } = useAnimationPreference();
@@ -127,7 +141,7 @@ function AdventDoor({
   );
 
   function openDoor() {
-    if (opening || !event.isUnlocked) return;
+    if (opening || !event.isUnlocked || !canOpenEvents) return;
 
     if (!effectiveAnimationsEnabled) {
       router.push(`/events/${event.slug}${previewMode ? "?preview=1" : ""}`);
@@ -155,9 +169,9 @@ function AdventDoor({
 
   return (
     <li className={styles.doorItem}>
-      <div className={styles.doorFrame} data-locked={!event.isUnlocked}>
+      <div className={styles.doorFrame} data-locked={!event.isUnlocked || !canOpenEvents}>
         <span className={styles.warmReveal} aria-hidden="true" />
-        {event.isUnlocked ? (
+        {event.isUnlocked && canOpenEvents ? (
           <button
             type="button"
             className={styles.doorButton}
@@ -184,11 +198,22 @@ function AdventDoor({
           <span className="sr-only">Day {event.day}: locked event</span>
         )}
       </h2>
-      <p className={styles.unlockStatus}>
-        {event.isUnlocked
-          ? `Available · ${event.unlockLabel}`
-          : `Locked · Opens ${event.unlockLabel}`}
-      </p>
+      {event.isUnlocked && !canOpenEvents && !isSignedIn ? (
+        <Link
+          className={`${styles.unlockStatus} underline underline-offset-2 hover:text-white`}
+          href={`/login?next=${encodeURIComponent(`/events/${event.slug}`)}`}
+        >
+          Club members only · Sign in to open
+        </Link>
+      ) : (
+        <p className={styles.unlockStatus}>
+          {event.isUnlocked
+            ? canOpenEvents
+              ? `Available · ${event.unlockLabel}`
+              : "Club members only"
+            : `Locked · Opens ${event.unlockLabel}`}
+        </p>
+      )}
     </li>
   );
 }

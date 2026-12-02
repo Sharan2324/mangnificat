@@ -24,14 +24,8 @@ const ADMIN_NAV_GROUPS = [
     items: [
       { href: "/admin/students", label: "Students & Invites" },
       { href: "/admin/club-members", label: "Clubs & Members" },
+      { href: "/admin/club-member-applications", label: "Member Applications" },
       { href: "/admin/roles", label: "Roles & Permissions" },
-    ],
-  },
-  {
-    group: "Special Activities",
-    items: [
-      { href: "/admin/secret-santa", label: "Secret Santa" },
-      { href: "/admin/treasure-hunt", label: "Treasure Hunt" },
     ],
   },
   {

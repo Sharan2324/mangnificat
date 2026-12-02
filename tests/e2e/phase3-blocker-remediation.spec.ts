@@ -336,7 +336,7 @@ test.describe("Phase 3 Blocker Remediation — Security, Hydration, Skip-Link & 
     }
   });
 
-  test("verifies inline invite refresh, club responsibility ConfirmDialog, and Treasure Hunt & Clue editing", async ({
+  test("verifies inline invite refresh and club responsibility ConfirmDialog", async ({
     browser,
   }, testInfo) => {
     const { context, page, pageErrors, baseURL, isMobile } = await openYorkContext(
@@ -390,36 +390,6 @@ test.describe("Phase 3 Blocker Remediation — Security, Hydration, Skip-Link & 
         page
       );
 
-      // Seed Treasure Hunt + Clue
-      const huntId = (
-        await (
-          await page.request.post("/api/admin/treasure-hunt", {
-            headers: { "X-Requested-With": "fetch" },
-            data: {
-              slug: `rem-hunt-${uniqueSuffix}`.toLowerCase(),
-              title: `Rem Hunt ${uniqueSuffix}`,
-              description: "Edit verification hunt.",
-              isActive: true,
-            },
-          })
-        ).json()
-      ).data.hunt.id as string;
-      expect(
-        (
-          await page.request.post(`/api/admin/treasure-hunt/${huntId}/clues`, {
-            headers: { "X-Requested-With": "fetch" },
-            data: {
-              orderIndex: 1,
-              title: `First Clue ${uniqueSuffix}`,
-              prompt: "Walk to the Chapel bell.",
-              clueType: "TEXT_CODE",
-              answer: "CHAPEL-1",
-              points: 20,
-            },
-          })
-        ).status()
-      ).toBe(201);
-
       // Students: Inline invite immediately refreshes Issued Onboarding Invitations table
       await page.goto("/admin/students");
       await assertCleanPage(page, pageErrors);
@@ -447,31 +417,6 @@ test.describe("Phase 3 Blocker Remediation — Security, Hydration, Skip-Link & 
       await expect(page.getByRole("status")).toContainText("Responsibility removed.");
       await expect(respBtn).toHaveCount(0);
 
-      // Treasure Hunt: Edit Hunt & Edit Clue
-      await page.goto("/admin/treasure-hunt");
-      await assertCleanPage(page, pageErrors);
-      const huntRow = page.locator("tr", { hasText: `Rem Hunt ${uniqueSuffix}` });
-      await huntRow.getByRole("button", { name: "Edit" }).click();
-      const updatedHuntTitle = `Rem Hunt Edited ${uniqueSuffix}`;
-      await page.getByLabel("Hunt title").fill(updatedHuntTitle);
-      await page.getByRole("button", { name: "Update hunt" }).click();
-      await expect(page.getByRole("status")).toContainText(updatedHuntTitle);
-
-      await page
-        .locator("tr", { hasText: updatedHuntTitle })
-        .getByRole("button", { name: "Clues & Scores" })
-        .click();
-      const clueRow = page.locator("tr", { hasText: `First Clue ${uniqueSuffix}` });
-      await clueRow.getByRole("button", { name: "Edit" }).click();
-      const updatedClueTitle = `First Clue Edited ${uniqueSuffix}`;
-      await page.getByLabel("Clue title").fill(updatedClueTitle);
-      await page.getByLabel("Points", { exact: true }).fill("45");
-      await page.getByRole("button", { name: "Update clue" }).click();
-      await expect(page.getByRole("status")).toContainText("Updated Treasure Hunt clue.");
-      const cluesTable = page.getByRole("table", { name: /Configured Clues/i });
-      await expect(cluesTable).toContainText(updatedClueTitle);
-      await expect(cluesTable).toContainText("45 pts");
-      await assertCleanPage(page, pageErrors);
     } finally {
       await context.close();
     }

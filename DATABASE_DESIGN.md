@@ -25,7 +25,7 @@
 ### Clubs & Scoped Assignments
 - **`Club`**: Organizing clubs/committees (`slug` unique, `name`, `isActive`).
 - **`ClubMembership`**: Unique `(clubId, userId)` capturing `memberType` (`REPRESENTATIVE`, `ORGANIZING_TEAM`, `VOLUNTEER`), optional `title`, and `isActive`.
-- **`MemberResponsibility`**: Unique `(clubMembershipId, code)` storing fine-grained assigned responsibilities (e.g. `REGISTRATION_DESK`, `TREASURE_HUNT_MARSHAL`).
+- **`MemberResponsibility`**: Unique `(clubMembershipId, code)` storing fine-grained assigned responsibilities (e.g. `REGISTRATION_DESK`).
 - **`EventAssignment`**: Unique `(eventId, userId)` granting event-specific operational capabilities (`canManageEvent`, `canManageRegistrations`, `canTrackParticipation`, `isActive`) to specific club members.
 
 ### Events, Schedule, Visibility, Registration & Participation
@@ -36,25 +36,12 @@
 - **`EventRegistrationParticipant`**: Unique `(registrationId, userId)` for multi-member team registrations.
 - **`ParticipationRecord`**: Participation & points ledger (`userId`, `eventId?`, `activityType`, `status` [`REGISTERED`, `ATTENDED`, `COMPLETED`, `AWARDED`], `points`, `remarks?`, `recordedById`, `recordedAt`).
 
-### Secret Santa
-- **`SecretSantaCampaign`**: Club-owned exchange configuration (`clubId` FK -> `Club` `onDelete: Restrict`, `year`, unique composite `(clubId, year)`, `title`, `description?`, `budgetRule?`, `signupOpensAt?`, `signupClosesAt?`, `exchangeAt?`, `status` [`DRAFT`, `SIGNUP_OPEN`, `MATCHED`, `COMPLETED`], `matchedAt?`, `createdById`, indexes on `(clubId)` and `(year, status)`). Migrated cleanly via `20261126020500_secret_santa_club_ownership` with zero-data-loss legacy backfill.
-- **`SecretSantaParticipant`**: Enrolled club-eligible participants (`campaignId`, `userId`, unique `(campaignId, userId)`, `wishlist?`, `preferences?`, `allergiesOrNotes?`, `giftStatus` [`PENDING`, `PURCHASED`, `DROPPED_OFF`, `RECEIVED`]). Enrollment and matching require an active `ClubMembership` in `campaign.clubId`.
-- **`SecretSantaPair`**: Bijective matching pairs (`campaignId`, unique `giverParticipantId`, unique `receiverParticipantId`, `assignedAt`, `revealAllowed`). Kept strictly private; only audited admin/club coordinators or an individual participant viewing strictly their own outgoing target can query it.
-
 ### Unsent Letters & Community CMS
 - **`UnsentLetter`**: Authenticated student submission with private author link (`authorId` FK -> `User`) and moderation fields (`moderationStatus` [`PENDING`, `APPROVED`, `REJECTED`], `moderatedById?`, `moderatedAt?`, `moderationNotes?`, `publishedAt?`, `submissionIpHash?`).
 - **`GalleryItem`**: Curated photo/media entries (`title`, `caption?`, `category?`, `mediaAssetId`, `eventId?`, `submittedById`, `moderationStatus`, `isFeatured`, `sortOrder`).
 - **`MemoryItem`**: Campus Christmas memory stories (`title`, `story`, `yearOrTag?`, `mediaAssetId?`, `authorId`, `moderationStatus`, `isFeatured`).
 - **`Announcement`**: Targeted notices (`title`, `body`, `priority` [`NORMAL`, `IMPORTANT`, `URGENT`], `audience` [`PUBLIC`, `STUDENTS`, `CLUB_MEMBERS`, `ALL_INTERNAL`], `status` [`DRAFT`, `PUBLISHED`, `ARCHIVED`], `pinned`, `publishAt?`, `expiresAt?`, `createdById`).
 - **`PublicContentBlock`**: Structured CMS blocks (`key` unique, `section`, `title`, `subtitle?`, `body?`, `dataJson?`, `sortOrder`, `isPublished`, `updatedById?`).
-
-### Treasure Hunt (Foundational Individual + Team Architecture)
-- **`TreasureHuntConfig`**: Supports `participationMode` (`INDIVIDUAL`, `TEAM`, `BOTH`), schedule window, and `maxTeamSize`.
-- **`TreasureHuntTeam`**: Unique `(huntId, name)`, `joinCodeHash`, `captainUserId`.
-- **`TreasureHuntParticipant`**: Unique `(huntId, userId)` with optional `teamId` FK and `score`.
-- **`TreasureHuntClue`**: Unique `(huntId, orderIndex)`, `clueType` (`TEXT_CODE`, `QR_TOKEN`, `MANUAL_MARSHAL`), hashed expected solution (`answerHash`), and `points`.
-- **`TreasureHuntSubmission`**: Immutable log of clue attempts (`participantId`, `teamId?`, `submittedHash?`, `isCorrect`, `verifiedById?`).
-- **`TreasureHuntProgress`**: Supports unique per-clue progress for individuals (`@@unique([clueId, participantId])`) and teams (`@@unique([clueId, teamId])`).
 
 ### Media, Settings & Audit Logging
 - **`MediaAsset`**: Tracks uploaded file metadata (`storageProvider`, `storageKey` unique, `originalFilename`, `mimeType`, `sizeBytes`, `sha256`, `uploadedById`, `isPublic`, `deletedAt?`).
@@ -92,8 +79,6 @@ The following fields **must never** be returned in public or unscoped API respon
 - `User.passwordHash`, `User.phone`, `User.studentIdentifier` (exposed only to self or authorized admins/operators).
 - `Session.tokenHash`, `Invitation.tokenHash`, `PasswordResetToken.tokenHash`.
 - `UnsentLetter.authorId`, `UnsentLetter.submissionIpHash`, `UnsentLetter.moderatedById`, `UnsentLetter.moderationNotes` (public API returns strictly `id`, `recipientLabel`, `title`, `body`, `moodTag`, `publishedAt`).
-- `TreasureHuntClue.answerHash`, `TreasureHuntTeam.joinCodeHash`, `TreasureHuntSubmission.submittedHash`.
-- `SecretSantaPair` pairings and other participants' gift assignments (never exposed to non-coordinator participants or cross-club actors).
 - `AuditLog.ipAddress` and `AuditLog.metadata` (admin `audit.read` only; secrets automatically redacted before persistence).
 
 ---

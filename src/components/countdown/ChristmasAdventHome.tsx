@@ -1,6 +1,6 @@
 import { ChristmasAdventCalendar } from "@/components/countdown/ChristmasAdventCalendar";
 import { MagnificatWishTreeClient } from "@/components/tree/MagnificatWishTreeClient";
-import { canSubmitTreeWish } from "@/lib/permissions/policy";
+import { canSubmitTreeWish, getOrganizingClubMembership } from "@/lib/permissions/policy";
 import { getChristmasAdventCalendarSnapshot } from "@/lib/festival/christmas-advent";
 import { getCurrentAuthContext } from "@/lib/auth/session";
 import { mapPublicWishToMagnificatOrnament } from "@/lib/festival/magnificat-wish-tree";
@@ -17,15 +17,18 @@ export async function ChristmasAdventHome({
   let isAdmin = false;
   let isSignedIn = false;
   let canSubmitWish = false;
+  let canOpenEvents = false;
   try {
     const auth = await getCurrentAuthContext();
     isSignedIn = Boolean(auth);
     isAdmin = auth?.user.roles.includes("ADMIN") ?? false;
     canSubmitWish = canSubmitTreeWish(auth?.user);
+    canOpenEvents = Boolean(getOrganizingClubMembership(auth?.user));
   } catch {
     isAdmin = false;
     isSignedIn = false;
     canSubmitWish = false;
+        canOpenEvents = false;
   }
 
   const previewMode = isAdmin && params.preview === "1";
@@ -51,6 +54,8 @@ export async function ChristmasAdventHome({
         snapshot={snapshot}
         canTogglePreview={isAdmin}
         previewMode={previewMode}
+        canOpenEvents={canOpenEvents || (isAdmin && previewMode)}
+        isSignedIn={isSignedIn}
       />
       {!isSignedIn && <section
         id="about"

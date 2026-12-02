@@ -30,6 +30,12 @@ enum InvitationStatus {
   EXPIRED
 }
 
+enum ClubMemberApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum ClubMemberType {
   REPRESENTATIVE
   ORGANIZING_TEAM
@@ -74,37 +80,6 @@ enum ModerationStatus {
   PENDING
   APPROVED
   REJECTED
-}
-
-enum SecretSantaStatus {
-  DRAFT
-  SIGNUP_OPEN
-  MATCHED
-  COMPLETED
-}
-
-enum SecretSantaGiftStatus {
-  PENDING
-  PURCHASED
-  DROPPED_OFF
-  RECEIVED
-}
-
-enum TreasureHuntMode {
-  INDIVIDUAL
-  TEAM
-  BOTH
-}
-
-enum TreasureHuntClueType {
-  TEXT_CODE
-  QR_TOKEN
-  MANUAL_MARSHAL
-}
-
-enum TreasureHuntProgressStatus {
-  UNLOCKED
-  SOLVED
 }
 
 enum StorageProviderType {
@@ -166,47 +141,43 @@ model User {
   createdAt         DateTime   @default(now())
   updatedAt         DateTime   @updatedAt
 
-  sessions                  Session[]
-  passwordResetTokens       PasswordResetToken[]
-  userRoles                 UserRole[]                     @relation("UserRolesUser")
-  assignedUserRoles         UserRole[]                     @relation("UserRolesAssignedBy")
-  userPermissions           UserPermission[]               @relation("UserPermissionsUser")
-  assignedUserPermissions   UserPermission[]               @relation("UserPermissionsAssignedBy")
-  acceptedInvitation        Invitation?                    @relation("InvitationAcceptedUser")
-  createdInvitations        Invitation[]                   @relation("InvitationCreatedBy")
-  revokedInvitations        Invitation[]                   @relation("InvitationRevokedBy")
-  clubMemberships           ClubMembership[]               @relation("ClubMembershipUser")
-  assignedClubMemberships   ClubMembership[]               @relation("ClubMembershipAssignedBy")
-  grantedResponsibilities   MemberResponsibility[]         @relation("ResponsibilityGrantedBy")
-  eventAssignments          EventAssignment[]              @relation("EventAssignmentUser")
-  createdEventAssignments   EventAssignment[]              @relation("EventAssignmentAssignedBy")
-  ownedEvents               Event[]                        @relation("EventOwner")
-  eventAudienceAccess       EventAudienceParticipant[]     @relation("EventAudienceUser")
-  grantedEventAudiences     EventAudienceParticipant[]     @relation("EventAudienceGrantedBy")
-  registrations             EventRegistration[]            @relation("RegistrationUser")
-  checkedInRegistrations    EventRegistration[]            @relation("RegistrationCheckedInBy")
-  teamRegistrations         EventRegistrationParticipant[]
-  createdScheduleItems      ScheduleItem[]                 @relation("ScheduleCreatedBy")
-  participationRecords      ParticipationRecord[]          @relation("ParticipationUser")
-  recordedParticipations    ParticipationRecord[]          @relation("ParticipationRecordedBy")
-  createdSecretSantaRounds  SecretSantaCampaign[]          @relation("SecretSantaCreatedBy")
-  secretSantaParticipations SecretSantaParticipant[]
-  authoredLetters           UnsentLetter[]                 @relation("UnsentLetterAuthor")
-  moderatedLetters          UnsentLetter[]                 @relation("UnsentLetterModeratedBy")
-  submittedGalleryItems     GalleryItem[]                  @relation("GallerySubmittedBy")
-  moderatedGalleryItems     GalleryItem[]                  @relation("GalleryModeratedBy")
-  authoredMemories          MemoryItem[]                   @relation("MemoryAuthor")
-  moderatedMemories         MemoryItem[]                   @relation("MemoryModeratedBy")
-  updatedContentBlocks      PublicContentBlock[]           @relation("ContentBlockUpdatedBy")
-  huntCaptainTeams          TreasureHuntTeam[]             @relation("TreasureHuntTeamCaptain")
-  huntParticipations        TreasureHuntParticipant[]
-  verifiedHuntSubmissions   TreasureHuntSubmission[]       @relation("HuntSubmissionVerifiedBy")
-  uploadedMedia             MediaAsset[]                   @relation("MediaUploadedBy")
-  updatedSettings           PlatformSetting[]              @relation("PlatformSettingUpdatedBy")
-  auditLogs                 AuditLog[]                     @relation("AuditLogActor")
-  emailDeliveriesTriggered  EmailDeliveryLog[]             @relation("EmailTriggeredBy")
-  treeWish                  TreeWish?                      @relation("TreeWishAuthor")
-  moderatedTreeWishes       TreeWish[]                     @relation("TreeWishModeratedBy")
+  sessions                       Session[]
+  passwordResetTokens            PasswordResetToken[]
+  userRoles                      UserRole[]                     @relation("UserRolesUser")
+  assignedUserRoles              UserRole[]                     @relation("UserRolesAssignedBy")
+  userPermissions                UserPermission[]               @relation("UserPermissionsUser")
+  assignedUserPermissions        UserPermission[]               @relation("UserPermissionsAssignedBy")
+  acceptedInvitation             Invitation?                    @relation("InvitationAcceptedUser")
+  createdInvitations             Invitation[]                   @relation("InvitationCreatedBy")
+  revokedInvitations             Invitation[]                   @relation("InvitationRevokedBy")
+  clubMemberships                ClubMembership[]               @relation("ClubMembershipUser")
+  assignedClubMemberships        ClubMembership[]               @relation("ClubMembershipAssignedBy")
+  grantedResponsibilities        MemberResponsibility[]         @relation("ResponsibilityGrantedBy")
+  eventAssignments               EventAssignment[]              @relation("EventAssignmentUser")
+  reviewedClubMemberApplications ClubMemberApplication[]        @relation("ClubMemberApplicationReviewer")
+  createdEventAssignments        EventAssignment[]              @relation("EventAssignmentAssignedBy")
+  ownedEvents                    Event[]                        @relation("EventOwner")
+  eventAudienceAccess            EventAudienceParticipant[]     @relation("EventAudienceUser")
+  grantedEventAudiences          EventAudienceParticipant[]     @relation("EventAudienceGrantedBy")
+  registrations                  EventRegistration[]            @relation("RegistrationUser")
+  checkedInRegistrations         EventRegistration[]            @relation("RegistrationCheckedInBy")
+  teamRegistrations              EventRegistrationParticipant[]
+  createdScheduleItems           ScheduleItem[]                 @relation("ScheduleCreatedBy")
+  participationRecords           ParticipationRecord[]          @relation("ParticipationUser")
+  recordedParticipations         ParticipationRecord[]          @relation("ParticipationRecordedBy")
+  authoredLetters                UnsentLetter[]                 @relation("UnsentLetterAuthor")
+  moderatedLetters               UnsentLetter[]                 @relation("UnsentLetterModeratedBy")
+  submittedGalleryItems          GalleryItem[]                  @relation("GallerySubmittedBy")
+  moderatedGalleryItems          GalleryItem[]                  @relation("GalleryModeratedBy")
+  authoredMemories               MemoryItem[]                   @relation("MemoryAuthor")
+  moderatedMemories              MemoryItem[]                   @relation("MemoryModeratedBy")
+  updatedContentBlocks           PublicContentBlock[]           @relation("ContentBlockUpdatedBy")
+  uploadedMedia                  MediaAsset[]                   @relation("MediaUploadedBy")
+  updatedSettings                PlatformSetting[]              @relation("PlatformSettingUpdatedBy")
+  auditLogs                      AuditLog[]                     @relation("AuditLogActor")
+  emailDeliveriesTriggered       EmailDeliveryLog[]             @relation("EmailTriggeredBy")
+  treeWish                       TreeWish?                      @relation("TreeWishAuthor")
+  moderatedTreeWishes            TreeWish[]                     @relation("TreeWishModeratedBy")
 
   @@index([status])
   @@index([createdAt])
@@ -229,22 +200,37 @@ model Session {
   @@index([expiresAt])
 }
 
+model ClubMemberApplication {
+  id           String                      @id @default(uuid()) @db.Uuid
+  email        String                      @unique
+  name         String
+  passwordHash String?
+  status       ClubMemberApplicationStatus @default(PENDING)
+  submittedAt  DateTime                    @default(now())
+  reviewedAt   DateTime?
+  reviewedById String?                     @db.Uuid
+
+  reviewedBy User? @relation("ClubMemberApplicationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status, submittedAt])
+}
+
 model Invitation {
-  id                       String           @id @default(uuid()) @db.Uuid
+  id                       String               @id @default(uuid()) @db.Uuid
   email                    String
   inviteeName              String?
   studentIdentifier        String?
   department               String?
   yearOfStudy              Int?
-  tokenHash                String           @unique
-  roleId                   String           @db.Uuid
-  clubId                   String?          @db.Uuid
+  tokenHash                String               @unique
+  roleId                   String               @db.Uuid
+  clubId                   String?              @db.Uuid
   clubMemberType           ClubMemberType?
   intendedResponsibilities Json?
-  status                   InvitationStatus @default(PENDING)
+  status                   InvitationStatus     @default(PENDING)
   expiresAt                DateTime
   acceptedAt               DateTime?
-  acceptedUserId           String?          @unique @db.Uuid
+  acceptedUserId           String?              @unique @db.Uuid
   revokedAt                DateTime?
   revokedById              String?              @db.Uuid
   emailStatus              EmailDeliveryStatus?
@@ -378,10 +364,9 @@ model Club {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  memberships          ClubMembership[]
-  invitations          Invitation[]
-  events               Event[]
-  secretSantaCampaigns SecretSantaCampaign[]
+  memberships ClubMembership[]
+  invitations Invitation[]
+  events      Event[]
 
   @@index([isOrganizingClub, isActive])
 }
@@ -591,73 +576,6 @@ model ParticipationRecord {
 }
 
 // ============================================================================
-// Secret Santa (Strict Privacy Isolation)
-// ============================================================================
-
-model SecretSantaCampaign {
-  id             String            @id @default(uuid()) @db.Uuid
-  clubId         String            @db.Uuid
-  year           Int
-  title          String
-  description    String?
-  budgetRule     String?
-  signupOpensAt  DateTime?
-  signupClosesAt DateTime?
-  exchangeAt     DateTime?
-  status         SecretSantaStatus @default(DRAFT)
-  matchedAt      DateTime?
-  createdById    String            @db.Uuid
-  createdAt      DateTime          @default(now())
-  updatedAt      DateTime          @updatedAt
-
-  club         Club                     @relation(fields: [clubId], references: [id], onDelete: Restrict)
-  createdBy    User                     @relation("SecretSantaCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  participants SecretSantaParticipant[]
-  pairs        SecretSantaPair[]
-
-  @@unique([clubId, year])
-  @@index([clubId])
-  @@index([year, status])
-}
-
-model SecretSantaParticipant {
-  id               String                @id @default(uuid()) @db.Uuid
-  campaignId       String                @db.Uuid
-  userId           String                @db.Uuid
-  wishlist         String?
-  preferences      String?
-  allergiesOrNotes String?
-  giftStatus       SecretSantaGiftStatus @default(PENDING)
-  joinedAt         DateTime              @default(now())
-  updatedAt        DateTime              @updatedAt
-
-  campaign     SecretSantaCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  givingPair   SecretSantaPair?    @relation("SecretSantaGiver")
-  receivingPair SecretSantaPair?   @relation("SecretSantaReceiver")
-
-  @@unique([campaignId, userId])
-  @@index([campaignId, giftStatus])
-}
-
-model SecretSantaPair {
-  id                    String   @id @default(uuid()) @db.Uuid
-  campaignId            String   @db.Uuid
-  giverParticipantId    String   @unique @db.Uuid
-  receiverParticipantId String   @unique @db.Uuid
-  assignedAt            DateTime @default(now())
-  revealAllowed         Boolean  @default(false)
-
-  campaign            SecretSantaCampaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  giverParticipant    SecretSantaParticipant @relation("SecretSantaGiver", fields: [giverParticipantId], references: [id], onDelete: Cascade)
-  receiverParticipant SecretSantaParticipant @relation("SecretSantaReceiver", fields: [receiverParticipantId], references: [id], onDelete: Cascade)
-
-  @@unique([campaignId, giverParticipantId])
-  @@unique([campaignId, receiverParticipantId])
-  @@index([campaignId])
-}
-
-// ============================================================================
 // Unsent Letters (Private Author Identity, Anonymous Public Projection)
 // ============================================================================
 
@@ -751,130 +669,6 @@ model PublicContentBlock {
   updatedBy User? @relation("ContentBlockUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@index([section, isPublished, sortOrder])
-}
-
-// ============================================================================
-// Treasure Hunt (Individual + Team Architecture)
-// ============================================================================
-
-model TreasureHuntConfig {
-  id                String           @id @default(uuid()) @db.Uuid
-  slug              String           @unique
-  title             String
-  description       String
-  participationMode TreasureHuntMode @default(BOTH)
-  isActive          Boolean          @default(false)
-  startsAt          DateTime?
-  endsAt            DateTime?
-  maxTeamSize       Int              @default(4)
-  createdAt         DateTime         @default(now())
-  updatedAt         DateTime         @updatedAt
-
-  teams        TreasureHuntTeam[]
-  participants TreasureHuntParticipant[]
-  clues        TreasureHuntClue[]
-  submissions  TreasureHuntSubmission[]
-  progress     TreasureHuntProgress[]
-}
-
-model TreasureHuntTeam {
-  id            String   @id @default(uuid()) @db.Uuid
-  huntId        String   @db.Uuid
-  name          String
-  joinCodeHash  String
-  captainUserId String   @db.Uuid
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  hunt         TreasureHuntConfig        @relation(fields: [huntId], references: [id], onDelete: Cascade)
-  captain      User                      @relation("TreasureHuntTeamCaptain", fields: [captainUserId], references: [id], onDelete: Restrict)
-  participants TreasureHuntParticipant[]
-  submissions  TreasureHuntSubmission[]
-  progress     TreasureHuntProgress[]
-
-  @@unique([huntId, name])
-}
-
-model TreasureHuntParticipant {
-  id       String   @id @default(uuid()) @db.Uuid
-  huntId   String   @db.Uuid
-  userId   String   @db.Uuid
-  teamId   String?  @db.Uuid
-  score    Int      @default(0)
-  joinedAt DateTime @default(now())
-
-  hunt        TreasureHuntConfig       @relation(fields: [huntId], references: [id], onDelete: Cascade)
-  user        User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  team        TreasureHuntTeam?        @relation(fields: [teamId], references: [id], onDelete: SetNull)
-  submissions TreasureHuntSubmission[]
-  progress    TreasureHuntProgress[]
-
-  @@unique([huntId, userId])
-  @@index([teamId])
-}
-
-model TreasureHuntClue {
-  id         String               @id @default(uuid()) @db.Uuid
-  huntId     String               @db.Uuid
-  orderIndex Int
-  title      String
-  prompt     String
-  hint       String?
-  clueType   TreasureHuntClueType @default(TEXT_CODE)
-  answerHash String
-  points     Int                  @default(10)
-  isActive   Boolean              @default(true)
-  createdAt  DateTime             @default(now())
-  updatedAt  DateTime             @updatedAt
-
-  hunt        TreasureHuntConfig       @relation(fields: [huntId], references: [id], onDelete: Cascade)
-  submissions TreasureHuntSubmission[]
-  progress    TreasureHuntProgress[]
-
-  @@unique([huntId, orderIndex])
-}
-
-model TreasureHuntSubmission {
-  id            String   @id @default(uuid()) @db.Uuid
-  huntId        String   @db.Uuid
-  clueId        String   @db.Uuid
-  participantId String   @db.Uuid
-  teamId        String?  @db.Uuid
-  submittedHash String?
-  isCorrect     Boolean
-  verifiedById  String?  @db.Uuid
-  createdAt     DateTime @default(now())
-
-  hunt        TreasureHuntConfig      @relation(fields: [huntId], references: [id], onDelete: Cascade)
-  clue        TreasureHuntClue        @relation(fields: [clueId], references: [id], onDelete: Cascade)
-  participant TreasureHuntParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
-  team        TreasureHuntTeam?       @relation(fields: [teamId], references: [id], onDelete: SetNull)
-  verifiedBy  User?                   @relation("HuntSubmissionVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
-
-  @@index([huntId, clueId])
-  @@index([participantId])
-  @@index([teamId])
-}
-
-model TreasureHuntProgress {
-  id            String                     @id @default(uuid()) @db.Uuid
-  huntId        String                     @db.Uuid
-  clueId        String                     @db.Uuid
-  participantId String?                    @db.Uuid
-  teamId        String?                    @db.Uuid
-  status        TreasureHuntProgressStatus @default(UNLOCKED)
-  attempts      Int                        @default(0)
-  solvedAt      DateTime?
-  updatedAt     DateTime                   @updatedAt
-
-  hunt        TreasureHuntConfig       @relation(fields: [huntId], references: [id], onDelete: Cascade)
-  clue        TreasureHuntClue         @relation(fields: [clueId], references: [id], onDelete: Cascade)
-  participant TreasureHuntParticipant? @relation(fields: [participantId], references: [id], onDelete: Cascade)
-  team        TreasureHuntTeam?        @relation(fields: [teamId], references: [id], onDelete: Cascade)
-
-  @@unique([clueId, participantId])
-  @@unique([clueId, teamId])
-  @@index([huntId, status])
 }
 
 // ============================================================================

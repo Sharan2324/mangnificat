@@ -60,7 +60,7 @@ export function AuditLogsViewer({
           Activity & Security Audit Logs
         </h1>
         <p className="mt-1 text-sm text-slate-700">
-          Inspect administrative actions, authentication events, moderation reviews, and Secret Santa access logs.
+          Inspect administrative actions, authentication events, and moderation reviews.
         </p>
       </div>
 

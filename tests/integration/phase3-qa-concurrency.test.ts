@@ -41,7 +41,6 @@ import { POST as clubCheckInPost } from "@/app/api/club/check-in/route";
 import { PATCH as clubRegPatch } from "@/app/api/club/registrations/[id]/route";
 import { POST as clubPartPost } from "@/app/api/club/participation/route";
 import { POST as clubPartSyncPost } from "@/app/api/club/participation/sync/route";
-import { POST as santaCreatePost } from "@/app/api/admin/secret-santa/route";
 
 function runAsyncNode(args: string[], env: Record<string, string | undefined>): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -93,23 +92,13 @@ describe("Phase 3 QA — Single Organizing Club & Concurrency / Transaction Inte
       data: { email: "qa.conc.admin@college.edu", name: "QA Admin", passwordHash: pw, status: "ACTIVE" },
     });
     await prisma.userRole.create({ data: { userId: admin.id, roleId: adminRole.id } });
+    const adminTok = await loginAs(admin.email);
+    setMockSessionCookie(adminTok);
 
     const member = await prisma.user.create({
       data: { email: "qa.conc.mem@college.edu", name: "QA Member", passwordHash: pw, status: "ACTIVE" },
     });
     await prisma.userRole.create({ data: { userId: member.id, roleId: clubRole.id } });
-
-    // Case 4: No organizing club designated -> member blocked, Secret Santa creation cleanly rejects (400)
-    const adminTok = await loginAs(admin.email);
-    setMockSessionCookie(adminTok);
-    const noClubSanta = await santaCreatePost(
-      jsonPostRequest("http://127.0.0.1:3100/api/admin/secret-santa", {
-        year: 2026,
-        title: "Missing Org Club Santa",
-      }),
-      {}
-    );
-    expect(noClubSanta.status).toBe(400);
 
     // Case 6 & 7: Attempt to create isOrganizingClub=false blocked (400); concurrent creations serialize cleanly
     const badCreate = await adminClubsPost(

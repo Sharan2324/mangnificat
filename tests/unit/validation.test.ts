@@ -54,9 +54,9 @@ describe("Validation schemas", () => {
     expect(invalidDates.success).toBe(false);
 
     const invalidTeamSize = createEventSchema.safeParse({
-      slug: "treasure-hunt",
-      title: "Christmas Treasure Hunt",
-      description: "Campus-wide clues across festive landmarks.",
+      slug: "team-challenge",
+      title: "Christmas Team Challenge",
+      description: "A campus-wide festive team challenge.",
       startsAt: "2026-12-06T09:00:00Z",
       endsAt: "2026-12-06T16:00:00Z",
       teamSizeMin: 4,
