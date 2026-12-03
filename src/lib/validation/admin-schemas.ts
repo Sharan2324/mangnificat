@@ -233,7 +233,7 @@ export const syncParticipationSchema = z.object({
 export const moderationStatusSchema = z.enum(["PENDING", "APPROVED", "REJECTED"]);
 
 export const createGalleryItemSchema = z.object({
-  title: z.string().trim().min(2).max(160),
+  title: z.string().trim().max(160).optional(),
   caption: z.string().trim().max(1000).nullable().optional(),
   category: z.string().trim().max(80).nullable().optional(),
   mediaAssetId: z.string().uuid(),

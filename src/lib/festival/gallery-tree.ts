@@ -31,19 +31,44 @@ export function buildChristmasTreeLayout<T>(
   const treeSlice = items.slice(0, maxTreeItems);
   const overflowSlice = items.slice(maxTreeItems);
 
+  let rowCount = 0;
+  let treeCapacity = 0;
+  while (rowCount < PYRAMID_CAPACITIES.length && treeCapacity < treeSlice.length) {
+    rowCount += 1;
+    treeCapacity += rowCount;
+  }
+
+  // Distribute a partial final layer across the lower rows so the base never
+  // becomes narrower than the row above it (for example, 13 photos become
+  // 1, 2, 3, 3, 4 instead of 1, 2, 3, 4, 3).
+  const rowCounts = Array.from({ length: rowCount }, (_, index) => index + 1);
+  let unassignedSlots = treeCapacity - treeSlice.length;
+  while (unassignedSlots > 0) {
+    let removedSlot = false;
+    for (let rowIdx = rowCounts.length - 1; rowIdx > 0; rowIdx -= 1) {
+      if (rowCounts[rowIdx]! > rowCounts[rowIdx - 1]!) {
+        rowCounts[rowIdx]! -= 1;
+        unassignedSlots -= 1;
+        removedSlot = true;
+        if (unassignedSlots === 0) break;
+      }
+    }
+    if (!removedSlot) break;
+  }
+
   const treeRows: Array<Array<TreeFrameSlot<T>>> = [];
   let cursor = 0;
 
-  for (let rowIdx = 0; rowIdx < PYRAMID_CAPACITIES.length; rowIdx += 1) {
+  for (let rowIdx = 0; rowIdx < rowCounts.length; rowIdx += 1) {
     if (cursor >= treeSlice.length) {
       break;
     }
 
-    const rowCap = PYRAMID_CAPACITIES[rowIdx]!;
+    const rowCap = rowCounts[rowIdx]!;
     const remaining = treeSlice.length - cursor;
 
-    // For very small galleries (e.g. 2 or 3 photos), avoid a broken trailing sparse wide base:
-    // wait until earlier rows are filled cleanly. For 1 photo -> [1]; 2 -> [1],[1]; 3 -> [1],[2].
+    // Small galleries keep their rows centered and grow down from the top:
+    // 1 photo -> [1]; 2 -> [1],[1]; 3 -> [1],[2].
     const takeCount = Math.min(rowCap, remaining);
     const rowSlots: Array<TreeFrameSlot<T>> = [];
 

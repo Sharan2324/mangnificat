@@ -51,6 +51,7 @@ export type TreeWishModerationStatus = "PUBLISHED" | "HIDDEN_BY_MODERATOR";
  * - displayName: optional nickname, max 100 chars. Absent → stored as null.
  */
 export const createTreeWishSchema = z.object({
+  slotIndex: z.number().int().min(1).max(TREE_WISH_MAX_CAPACITY).optional(),
   ornamentType: z.enum(ORNAMENT_TYPES, {
     message: `ornamentType must be one of: ${ORNAMENT_TYPES.join(", ")}`,
   }),

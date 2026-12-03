@@ -918,15 +918,35 @@ function renderOpenedLetterCanvas(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
+  const drawFittedCenteredText = (
+    text: string,
+    y: number,
+    fontFamily: string,
+    startSize: number,
+    minSize: number,
+    weight = '400',
+    style = ''
+  ) => {
+    const maxWidth = w - 220;
+    let fontSize = startSize;
+    const fontPrefix = style ? `${style} ${weight}` : weight;
+
+    ctx.font = `${fontPrefix} ${fontSize}px ${fontFamily}`;
+    while (ctx.measureText(text).width > maxWidth && fontSize > minSize) {
+      fontSize -= 2;
+      ctx.font = `${fontPrefix} ${fontSize}px ${fontFamily}`;
+    }
+    ctx.fillText(text, w / 2, y, maxWidth);
+  };
+
   // Kicker
   ctx.font = '600 22px "Cinzel", Georgia, serif';
   ctx.fillStyle = '#7a3f18';
   ctx.fillText(content.kicker.toUpperCase(), w / 2, 260);
 
   // Main Script Heading
-  ctx.font = '400 94px "Great Vibes", cursive, Georgia, serif';
   ctx.fillStyle = '#6e0f14';
-  ctx.fillText(content.heading, w / 2, 365);
+  drawFittedCenteredText(content.heading, 365, '"Great Vibes", cursive, Georgia, serif', 94, 48);
 
   // Ornamental Divider
   ctx.strokeStyle = '#9e7030';
@@ -943,9 +963,8 @@ function renderOpenedLetterCanvas(
   ctx.fillText('❖', w / 2, 445);
 
   // Greeting
-  ctx.font = 'italic 600 42px "Cormorant Garamond", Georgia, serif';
   ctx.fillStyle = '#4a2b13';
-  ctx.fillText(content.greeting, w / 2, 535);
+  drawFittedCenteredText(content.greeting, 535, '"Cormorant Garamond", Georgia, serif', 42, 30, '600', 'italic');
 
   // Helper for centered word-wrapped body paragraphs
   const drawWrappedParagraph = (
@@ -986,13 +1005,11 @@ function renderOpenedLetterCanvas(
 
   // Closing & Signature
   const sigStartY = Math.max(nextY + 55, 1185);
-  ctx.font = 'italic 400 36px "Cormorant Garamond", Georgia, serif';
   ctx.fillStyle = '#5c3618';
-  ctx.fillText(content.closing, w / 2, sigStartY);
+  drawFittedCenteredText(content.closing, sigStartY, '"Cormorant Garamond", Georgia, serif', 36, 26, '400', 'italic');
 
-  ctx.font = '400 84px "Great Vibes", cursive, Georgia, serif';
   ctx.fillStyle = '#6e0f14';
-  ctx.fillText(content.signature, w / 2, sigStartY + 86);
+  drawFittedCenteredText(content.signature, sigStartY + 86, '"Great Vibes", cursive, Georgia, serif', 84, 42);
 
   ctx.restore();
 }
@@ -1178,6 +1195,27 @@ export const App: React.FC<OrnateVintageLetterProps> = ({
       100
     );
     camera.position.set(0, 0.15, 7.6);
+
+    const fitLetterInViewport = () => {
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (!width || !height) return;
+
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+
+      // Keep the entire unfolded page visible on narrow screens. Perspective
+      // viewports lose horizontal space as their aspect ratio gets narrower.
+      const verticalHalfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+      const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * camera.aspect);
+      const letterWidth = 3.25 * 1.12;
+      const letterHeight = 4.33 * 1.12;
+      const distanceForWidth = letterWidth / (2 * Math.tan(horizontalHalfFov));
+      const distanceForHeight = letterHeight / (2 * Math.tan(verticalHalfFov));
+      const fitDistance = Math.max(distanceForWidth, distanceForHeight);
+      camera.position.z = Math.max(7.6, 1.55 + fitDistance);
+    };
+    fitLetterInViewport();
 
     // 2. WebGL Renderer with Soft Shadows & High-DPI Support
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -1565,11 +1603,11 @@ export const App: React.FC<OrnateVintageLetterProps> = ({
       if (!container) return;
       const w = container.clientWidth;
       const h = container.clientHeight;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
+      fitLetterInViewport();
       renderer.setSize(w, h);
     };
-    window.addEventListener('resize', handleResize);
+    const resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(container);
 
     // 12. Real-Time 60fps Animation Loop
     let rafId = 0;
@@ -1757,7 +1795,7 @@ export const App: React.FC<OrnateVintageLetterProps> = ({
     return () => {
       cancelAnimationFrame(rafId);
       timer.disconnect();
-      window.removeEventListener('resize', handleResize);
+      resizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointermove', handlePointerMove);
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
 
@@ -1797,7 +1835,7 @@ export const App: React.FC<OrnateVintageLetterProps> = ({
   }, []);
 
   return (
-    <div ref={animationContainerRef} className={`${styles.animationStage} relative isolate my-6 h-[min(85vh,900px)] min-h-[460px] w-full overflow-hidden rounded-2xl border border-[#daae60]/40 bg-[#130f0c] select-none`}>
+    <div ref={animationContainerRef} className={`${styles.animationStage} relative isolate my-6 w-full overflow-hidden rounded-2xl border border-[#daae60]/40 bg-[#130f0c] select-none`}>
       <audio
         ref={soundtrackRef}
         src="/videos/gemini_generated_video_0c4d1ba2.mp4"
@@ -1809,9 +1847,9 @@ export const App: React.FC<OrnateVintageLetterProps> = ({
       />
       {/* Google Fonts Preload for Canvas & UI */}
       <style>{`
-        .font-cinzel { font-family: Georgia, 'Times New Roman', serif; }
-        .font-script { font-family: 'Brush Script MT', 'Segoe Script', cursive; }
-        .font-serif-body { font-family: Georgia, 'Times New Roman', serif; }
+        .font-cinzel { font-family: var(--font-bodoni-moda), 'Bodoni 72', Georgia, serif; }
+        .font-script { font-family: 'Bickham Script Pro', var(--font-pinyon-script), cursive; }
+        .font-serif-body { font-family: var(--font-cormorant-garamond), Georgia, serif; }
         @keyframes gentlePulse {
           0%, 100% { opacity: 0.65; }
           50% { opacity: 1; }

@@ -110,7 +110,7 @@ export async function createGalleryItem(input: {
 
     const item = await tx.galleryItem.create({
       data: {
-        title: data.title,
+          title: data.title || "Gallery item",
         caption: data.caption ?? null,
         category: data.category ?? null,
         mediaAssetId: data.mediaAssetId,

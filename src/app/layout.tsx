@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Bodoni_Moda, Cormorant_Garamond, Pinyon_Script } from "next/font/google";
 import Script from "next/script";
 import { getCurrentAuthContext } from "@/lib/auth/session";
 import { AnimationPreferenceProvider } from "@/components/branding/AnimationPreferenceProvider";
@@ -8,6 +9,29 @@ import { InitialBootScreen } from "@/components/branding/InitialBootScreen";
 import { SnowfallOverlay } from "@/components/branding/SnowfallOverlay";
 import "./globals.css";
 
+const bodoniModa = Bodoni_Moda({
+  weight: "variable",
+  style: ["normal", "italic"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-bodoni-moda",
+});
+
+const cormorantGaramond = Cormorant_Garamond({
+  weight: "variable",
+  style: ["normal", "italic"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-cormorant-garamond",
+});
+
+const pinyonScript = Pinyon_Script({
+  weight: "400",
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-pinyon-script",
+});
+
 export const metadata: Metadata = {
   title: {
     default: "Magnificat 2026",
@@ -15,6 +39,11 @@ export const metadata: Metadata = {
   },
   description:
     "Magnificat 2026 — Letters from Christmas · Presented by Student Welfare Office and Christ Music Society, CHRIST (Deemed to be University), Delhi NCR Campus",
+  icons: {
+    icon: "/branding/swo-logo-tab.png",
+    shortcut: "/branding/swo-logo-tab.png",
+    apple: "/branding/swo-logo-tab.png",
+  },
 };
 
 export default async function RootLayout({
@@ -34,7 +63,7 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning className={`${bodoniModa.variable} ${cormorantGaramond.variable} ${pinyonScript.variable}`}>
       <head>
         <Script
           id="magnificate-initial-boot-state"

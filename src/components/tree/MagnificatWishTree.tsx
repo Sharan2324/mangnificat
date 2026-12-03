@@ -3,6 +3,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+  getMagnificatWishPosition,
+  getNearestMagnificatWishSlotIndex,
+  MAGNIFICAT_TREE_FOLIAGE_TIERS,
+} from '@/lib/festival/magnificat-wish-tree';
 
 // ==========================================
 // 1. TypeScript Interfaces & Types
@@ -29,6 +34,7 @@ export interface WishOrnament {
   message: string;
   ornamentType: OrnamentType;
   position: Vector3Coords;
+  slotIndex: number;
   createdAt?: string;
 }
 
@@ -52,9 +58,166 @@ const ORNAMENT_METADATA: Record<OrnamentType, { label: string; emoji: string }> 
   snowflake: { label: 'Snowflake', emoji: '❄️' },
 };
 
+const CHRISTMAS_CURSOR = "url('/images/christmas-cursor.svg') 4 2, auto";
+const CHRISTMAS_POINTER = "url('/images/christmas-cursor.svg') 4 2, pointer";
+const CHRISTMAS_GRAB = "url('/images/christmas-cursor.svg') 4 2, grab";
+
 // ==========================================
 // 2. Three.js Procedural Geometry Builders
 // ==========================================
+
+function createPineSprigGeometry(): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const colors: number[] = [];
+  const shadePalette = [0x3f7650, 0x568a5b, 0x6f9b67, 0x2e6344].map(
+    (color) => new THREE.Color(color)
+  );
+
+  const addTriangle = (
+    a: [number, number, number],
+    b: [number, number, number],
+    c: [number, number, number],
+    shade: number
+  ) => {
+    positions.push(...a, ...b, ...c);
+    const color = shadePalette[shade % shadePalette.length]!;
+    for (let vertex = 0; vertex < 3; vertex += 1) {
+      colors.push(color.r, color.g, color.b);
+    }
+  };
+
+  // A slender branch with layered, tapered needles. The geometry is instanced
+  // around each tier so the tree stays detailed without hundreds of draw calls.
+  addTriangle([0, 0, -0.012], [1, -1, -0.012], [1, -1, 0.012], 3);
+  addTriangle([0, 0, -0.012], [1, -1, 0.012], [0, 0, 0.012], 3);
+
+  for (let index = 1; index <= 15; index += 1) {
+    const t = index / 16;
+    const fullness = Math.sin(Math.PI * t) * (0.82 + 0.18 * (1 - t));
+    const needle = 0.19 * (1 - t * 0.38);
+    const center: [number, number, number] = [t, -t, 0];
+    const shade = index % 4;
+
+    for (const side of [-1, 1]) {
+      const tip: [number, number, number] = [
+        t - needle * 0.34,
+        -t + side * 0.13 * fullness,
+        side * 0.15 * fullness,
+      ];
+      const outer: [number, number, number] = [
+        t + needle * 0.64,
+        -t + side * 0.045 * fullness,
+        side * 0.055 * fullness,
+      ];
+      const inner: [number, number, number] = [
+        t - needle * 0.08,
+        -t - side * 0.045 * fullness,
+        -side * 0.035 * fullness,
+      ];
+      addTriangle(center, tip, outer, shade);
+      addTriangle(center, outer, inner, (shade + 1) % 4);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function getCanopyRadiusAtY(y: number): number {
+  return MAGNIFICAT_TREE_FOLIAGE_TIERS.reduce((outerRadius, tier) => {
+    const baseY = tier.y - tier.height / 2;
+    const topY = tier.y + tier.height / 2;
+    if (y < baseY || y > topY) return outerRadius;
+    return Math.max(outerRadius, tier.radius * (1 - (y - baseY) / tier.height));
+  }, 0);
+}
+
+function buildSpiralFairyLights(): THREE.Group {
+  const group = new THREE.Group();
+  group.name = "glowing-spiral-fairy-lights";
+
+  const startY = MAGNIFICAT_TREE_FOLIAGE_TIERS[0]!.y - MAGNIFICAT_TREE_FOLIAGE_TIERS[0]!.height / 2;
+  const topTier = MAGNIFICAT_TREE_FOLIAGE_TIERS[MAGNIFICAT_TREE_FOLIAGE_TIERS.length - 1]!;
+  const endY = topTier.y + topTier.height / 2;
+  const turns = 6;
+  const wirePoints: THREE.Vector3[] = [];
+  const wireSteps = 600;
+
+  for (let step = 0; step <= wireSteps; step += 1) {
+    const t = step / wireSteps;
+    const y = startY + t * (endY - startY);
+    const angle = t * Math.PI * 2 * turns;
+    const radius = getCanopyRadiusAtY(y) * 1.01;
+    wirePoints.push(new THREE.Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius));
+  }
+
+  const wireCurve = new THREE.CatmullRomCurve3(wirePoints);
+  const wire = new THREE.Mesh(
+    new THREE.TubeGeometry(wireCurve, wireSteps, 0.014, 5, false),
+    new THREE.MeshStandardMaterial({
+      color: 0xa5783e,
+      metalness: 0.48,
+      roughness: 0.43,
+    })
+  );
+  group.add(wire);
+
+  const bulbCount = 144;
+  const bulbGeometry = new THREE.SphereGeometry(0.072, 12, 10);
+  const bulbMaterial = new THREE.MeshBasicMaterial({
+    color: 0xffe5a1,
+    toneMapped: false,
+  });
+  const bulbs = new THREE.InstancedMesh(bulbGeometry, bulbMaterial, bulbCount);
+  bulbs.name = "warm-white-spiral-bulbs";
+
+  const haloGeometry = new THREE.SphereGeometry(0.14, 10, 8);
+  const haloMaterial = new THREE.MeshBasicMaterial({
+    color: 0xffc45d,
+    transparent: true,
+    opacity: 0.26,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const halos = new THREE.InstancedMesh(haloGeometry, haloMaterial, bulbCount);
+  halos.name = "warm-spiral-light-halos";
+
+  const transform = new THREE.Object3D();
+  const bulbTints = [new THREE.Color(0xfff1c7), new THREE.Color(0xffd477), new THREE.Color(0xffe5a1)];
+  const haloTints = [new THREE.Color(0xffd886), new THREE.Color(0xffae45), new THREE.Color(0xffc45d)];
+  const pointLightIndices = new Set([12, 36, 60, 84, 108, 132]);
+
+  for (let index = 0; index < bulbCount; index += 1) {
+    const t = (index + 0.35) / bulbCount;
+    const y = startY + t * (endY - startY);
+    const angle = t * Math.PI * 2 * turns;
+    const radius = getCanopyRadiusAtY(y) * 1.035;
+    transform.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+    transform.scale.setScalar(index % 6 === 0 ? 1.12 : 1);
+    transform.updateMatrix();
+    bulbs.setMatrixAt(index, transform.matrix);
+    halos.setMatrixAt(index, transform.matrix);
+    bulbs.setColorAt(index, bulbTints[index % bulbTints.length]!);
+    halos.setColorAt(index, haloTints[index % haloTints.length]!);
+
+    if (pointLightIndices.has(index)) {
+      const glow = new THREE.PointLight(0xffc96b, 0.28, 1.35, 1.8);
+      glow.position.copy(transform.position);
+      group.add(glow);
+    }
+  }
+
+  bulbs.instanceMatrix.needsUpdate = true;
+  halos.instanceMatrix.needsUpdate = true;
+  if (bulbs.instanceColor) bulbs.instanceColor.needsUpdate = true;
+  if (halos.instanceColor) halos.instanceColor.needsUpdate = true;
+  group.add(halos, bulbs);
+  return group;
+}
 
 function buildSnowySpruceTree(): THREE.Group {
   const treeGroup = new THREE.Group();
@@ -70,27 +233,15 @@ function buildSnowySpruceTree(): THREE.Group {
   trunk.receiveShadow = true;
   treeGroup.add(trunk);
 
-  // Foliage Tiers with Snow Caps
-  const tiers = [
-    { radius: 2.6, height: 2.6, y: 2.6 },
-    { radius: 2.1, height: 2.4, y: 4.1 },
-    { radius: 1.6, height: 2.1, y: 5.4 },
-    { radius: 1.05, height: 1.7, y: 6.5 },
-  ];
-
+  // Dark evergreen cores give the layered needles a full, natural silhouette.
   const foliageMat = new THREE.MeshStandardMaterial({
-    color: 0x1e4d3b,
-    roughness: 0.75,
+    color: 0x173c27,
+    roughness: 0.92,
     flatShading: true,
   });
-  const snowCapMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    roughness: 0.4,
-  });
-
-  tiers.forEach((tier, idx) => {
+  MAGNIFICAT_TREE_FOLIAGE_TIERS.forEach((tier, idx) => {
     const cone = new THREE.Mesh(
-      new THREE.ConeGeometry(tier.radius, tier.height, 24),
+      new THREE.ConeGeometry(tier.radius * 0.88, tier.height, 32),
       foliageMat
     );
     cone.position.y = tier.y;
@@ -98,68 +249,112 @@ function buildSnowySpruceTree(): THREE.Group {
     cone.receiveShadow = true;
     cone.name = `tree_tier_${idx}`;
     treeGroup.add(cone);
-
-    const snowCap = new THREE.Mesh(
-      new THREE.ConeGeometry(tier.radius * 0.96, tier.height * 0.35, 24),
-      snowCapMat
-    );
-    snowCap.position.y = tier.y + tier.height * 0.33;
-    treeGroup.add(snowCap);
   });
 
-  // Spiraling Colorful Fairy Lights
-  const lightColors = [0xff5252, 0xffd740, 0x69f0ae, 0x40c4ff];
-  for (let i = 0; i <= 64; i += 2) {
-    const t = i / 64;
-    const angle = t * Math.PI * 8;
-    const y = 1.8 + t * 5.2;
-    const radius = (1 - t * 0.85) * 2.46;
+  const sprigGeometry = createPineSprigGeometry();
+  const sprigMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    side: THREE.DoubleSide,
+    roughness: 0.88,
+    metalness: 0.01,
+  });
+  const branchesPerRing = 22;
+  const branchStartRings = [0, 0.24, 0.48];
+  const sprigCount = MAGNIFICAT_TREE_FOLIAGE_TIERS.length * branchesPerRing * branchStartRings.length;
+  const sprigs = new THREE.InstancedMesh(sprigGeometry, sprigMaterial, sprigCount);
+  sprigs.name = "tree_tier_layered_pine_boughs";
+  sprigs.castShadow = true;
+  sprigs.receiveShadow = true;
+  const sprigTransform = new THREE.Object3D();
+  const branchTint = new THREE.Color();
+  let sprigIndex = 0;
 
-    const bulb = new THREE.Mesh(
-      new THREE.SphereGeometry(0.06, 8, 8),
-      new THREE.MeshBasicMaterial({ color: lightColors[(i / 2) % lightColors.length] })
-    );
-    bulb.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
-    treeGroup.add(bulb);
-  }
+  MAGNIFICAT_TREE_FOLIAGE_TIERS.forEach((tier, tierIndex) => {
+    const topY = tier.y + tier.height / 2;
+    branchStartRings.forEach((startFraction, ringIndex) => {
+      for (let branchIndex = 0; branchIndex < branchesPerRing; branchIndex += 1) {
+        const angle =
+          (branchIndex / branchesPerRing) * Math.PI * 2 +
+          tierIndex * 0.18 +
+          ringIndex * 0.09;
+        const startRadius = tier.radius * startFraction;
+        const lengthFraction = 1 - startFraction;
+        sprigTransform.position.set(
+          Math.cos(angle) * startRadius,
+          topY - tier.height * startFraction,
+          Math.sin(angle) * startRadius
+        );
+        sprigTransform.rotation.set(0, -angle, 0);
+        sprigTransform.scale.set(
+          tier.radius * lengthFraction,
+          tier.height * lengthFraction,
+          tier.radius * 0.34
+        );
+        sprigTransform.updateMatrix();
+        sprigs.setMatrixAt(sprigIndex, sprigTransform.matrix);
+        branchTint.setHSL(
+          0.31 + ((branchIndex + tierIndex) % 3) * 0.012,
+          0.25,
+          0.9 + ((branchIndex * 7 + ringIndex) % 5) * 0.018
+        );
+        sprigs.setColorAt(sprigIndex, branchTint);
+        sprigIndex += 1;
+      }
+    });
+  });
+  sprigs.instanceMatrix.needsUpdate = true;
+  if (sprigs.instanceColor) sprigs.instanceColor.needsUpdate = true;
+  treeGroup.add(sprigs);
+
+  treeGroup.add(buildSpiralFairyLights());
 
   return treeGroup;
 }
 
-function buildGoldenStarTopper(): THREE.Group {
+function buildRedBowTopper(): THREE.Group {
   const group = new THREE.Group();
-  group.position.set(0, 7.55, 0);
+  group.position.set(0, 7.7, 0);
+  const ribbon = new THREE.MeshStandardMaterial({
+    color: 0xc82e35,
+    emissive: 0x3d080d,
+    emissiveIntensity: 0.25,
+    roughness: 0.38,
+    metalness: 0.08,
+  });
+  const knot = new THREE.Mesh(
+    new THREE.SphereGeometry(0.15, 20, 16),
+    new THREE.MeshStandardMaterial({ color: 0x9f1722, roughness: 0.35 })
+  );
+  knot.scale.set(1, 0.82, 0.72);
+  group.add(knot);
 
-  const shape = new THREE.Shape();
-  const spikes = 5;
-  const outerRadius = 0.55;
-  const innerRadius = 0.24;
-  for (let i = 0; i < spikes * 2; i++) {
-    const r = i % 2 === 0 ? outerRadius : innerRadius;
-    const angle = (i * Math.PI) / spikes - Math.PI / 2;
-    const x = Math.cos(angle) * r;
-    const y = Math.sin(angle) * r;
-    if (i === 0) shape.moveTo(x, y);
-    else shape.lineTo(x, y);
+  for (const side of [-1, 1]) {
+    const loop = new THREE.Mesh(new THREE.SphereGeometry(0.25, 24, 18), ribbon);
+    loop.position.set(side * 0.22, 0.08, 0);
+    loop.rotation.z = -side * 0.36;
+    loop.scale.set(1.1, 0.62, 0.36);
+    group.add(loop);
+
+    const tailShape = new THREE.Shape();
+    tailShape.moveTo(0, 0.08);
+    tailShape.lineTo(side * 0.17, -0.47);
+    tailShape.lineTo(side * 0.31, -0.36);
+    tailShape.lineTo(side * 0.18, -0.04);
+    tailShape.closePath();
+    const tailGeometry = new THREE.ExtrudeGeometry(tailShape, {
+      depth: 0.045,
+      bevelEnabled: true,
+      bevelThickness: 0.018,
+      bevelSize: 0.018,
+      bevelSegments: 2,
+    });
+    tailGeometry.translate(0, 0, -0.02);
+    const tail = new THREE.Mesh(tailGeometry, ribbon);
+    tail.position.x = side * 0.06;
+    group.add(tail);
   }
-  shape.closePath();
 
-  const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.14,
-    bevelEnabled: true,
-    bevelThickness: 0.04,
-    bevelSize: 0.04,
-  });
-  extrudeGeo.center();
-
-  const mat = new THREE.MeshStandardMaterial({
-    color: 0xffd700,
-    emissive: 0xffaa00,
-    emissiveIntensity: 0.52,
-    metalness: 0.8,
-    roughness: 0.2,
-  });
-  group.add(new THREE.Mesh(extrudeGeo, mat));
   return group;
 }
 
@@ -267,74 +462,132 @@ function buildTreeMat(): THREE.Group {
 
 function buildOrnamentMesh(type: OrnamentType): THREE.Group {
   const group = new THREE.Group();
-
-  // Gold Hook Ring
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(0.05, 0.012, 8, 16),
-    new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.9, roughness: 0.2 })
-  );
-  ring.position.y = 0.22;
-  group.add(ring);
+  const gold = new THREE.MeshStandardMaterial({
+    color: 0xd7ad55,
+    metalness: 0.78,
+    roughness: 0.27,
+  });
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 8), gold);
+  cord.position.y = 0.25;
+  const loop = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 8, 18), gold);
+  loop.position.y = 0.32;
+  group.add(cord, loop);
 
   if (type === 'red_bauble' || type === 'gold_bauble') {
     const color = type === 'red_bauble' ? 0xd32f2f : 0xffb300;
     const mat = new THREE.MeshStandardMaterial({
       color,
-      metalness: 0.72,
-      roughness: 0.18,
+      metalness: 0.62,
+      roughness: 0.2,
       emissive: color,
-      emissiveIntensity: 0.16,
+      emissiveIntensity: 0.08,
     });
-    group.add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 20), mat));
+    const bauble = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 24), mat);
+    bauble.castShadow = true;
+    group.add(bauble);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.057, 0.072, 0.065, 12), gold);
+    cap.position.y = 0.18;
+    group.add(cap);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 8, 28), gold);
+    band.rotation.x = Math.PI / 2;
+    band.position.y = -0.04;
+    group.add(band);
+    for (let dot = 0; dot < 8; dot += 1) {
+      const angle = (dot / 8) * Math.PI * 2;
+      const stud = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), gold);
+      stud.position.set(Math.cos(angle) * 0.185, 0, Math.sin(angle) * 0.185);
+      group.add(stud);
+    }
   } else if (type === 'gift_box') {
+    const gift = new THREE.MeshStandardMaterial({ color: 0x9e222b, roughness: 0.42 });
+    const ribbon = new THREE.MeshStandardMaterial({ color: 0xf1d28b, metalness: 0.28, roughness: 0.36 });
     const box = new THREE.Mesh(
-      new THREE.BoxGeometry(0.3, 0.3, 0.3),
-      new THREE.MeshStandardMaterial({ color: 0x1976d2, roughness: 0.4 })
+      new THREE.BoxGeometry(0.32, 0.31, 0.29),
+      gift
     );
     const ribbon1 = new THREE.Mesh(
-      new THREE.BoxGeometry(0.32, 0.32, 0.06),
-      new THREE.MeshStandardMaterial({ color: 0xffd700 })
+      new THREE.BoxGeometry(0.33, 0.32, 0.07),
+      ribbon
     );
     const ribbon2 = new THREE.Mesh(
-      new THREE.BoxGeometry(0.06, 0.32, 0.32),
-      new THREE.MeshStandardMaterial({ color: 0xffd700 })
+      new THREE.BoxGeometry(0.07, 0.32, 0.3),
+      ribbon
     );
-    group.add(box, ribbon1, ribbon2);
+    const bowLeft = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.025, 8, 14, Math.PI * 1.65), ribbon);
+    bowLeft.position.set(-0.07, 0.19, 0);
+    bowLeft.rotation.z = 0.45;
+    const bowRight = bowLeft.clone();
+    bowRight.position.x = 0.07;
+    bowRight.rotation.z = Math.PI - 0.45;
+    group.add(box, ribbon1, ribbon2, bowLeft, bowRight);
   } else if (type === 'bell') {
     const bell = new THREE.Mesh(
-      new THREE.ConeGeometry(0.18, 0.32, 16),
-      new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.85, roughness: 0.2 })
+      new THREE.LatheGeometry(
+        [
+          new THREE.Vector2(0.035, 0.16),
+          new THREE.Vector2(0.065, 0.09),
+          new THREE.Vector2(0.12, 0.03),
+          new THREE.Vector2(0.17, -0.08),
+          new THREE.Vector2(0.2, -0.15),
+          new THREE.Vector2(0.17, -0.18),
+          new THREE.Vector2(0.08, -0.17),
+          new THREE.Vector2(0, -0.15),
+        ],
+        24
+      ),
+      new THREE.MeshStandardMaterial({ color: 0xd6a72e, metalness: 0.8, roughness: 0.24 })
     );
+    bell.castShadow = true;
     const clapper = new THREE.Mesh(
-      new THREE.SphereGeometry(0.06, 12, 12),
-      new THREE.MeshStandardMaterial({ color: 0xb8860b })
+      new THREE.SphereGeometry(0.045, 12, 10),
+      new THREE.MeshStandardMaterial({ color: 0x7a481b, metalness: 0.42, roughness: 0.42 })
     );
-    clapper.position.y = -0.16;
-    group.add(bell, clapper);
+    clapper.position.y = -0.2;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.022, 8, 24), gold);
+    rim.position.y = -0.15;
+    group.add(bell, clapper, rim);
   } else if (type === 'candy_cane') {
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, -0.2, 0),
-      new THREE.Vector3(0, 0.1, 0),
-      new THREE.Vector3(0.08, 0.18, 0),
-      new THREE.Vector3(0.16, 0.1, 0),
+      new THREE.Vector3(0, 0.09, 0),
+      new THREE.Vector3(0.015, 0.2, 0),
+      new THREE.Vector3(0.12, 0.22, 0),
+      new THREE.Vector3(0.19, 0.15, 0),
     ]);
     const cane = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 20, 0.045, 8, false),
-      new THREE.MeshStandardMaterial({ color: 0xff1744, roughness: 0.3 })
+      new THREE.TubeGeometry(curve, 32, 0.065, 10, false),
+      new THREE.MeshStandardMaterial({ color: 0xf8efe0, roughness: 0.3 })
     );
+    const stripeMaterial = new THREE.MeshStandardMaterial({ color: 0xb51f2b, roughness: 0.32 });
     group.add(cane);
-  } else {
-    // Snowflake
-    const mat = new THREE.MeshStandardMaterial({
-      color: 0xe0f7fa,
-      emissive: 0x80deea,
-      emissiveIntensity: 0.32,
-    });
-    for (let i = 0; i < 3; i++) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.04, 0.04), mat);
-      bar.rotation.z = (i * Math.PI) / 3;
-      group.add(bar);
+    for (let stripeIndex = 0; stripeIndex < 5; stripeIndex += 1) {
+      const t = 0.08 + stripeIndex * 0.14;
+      const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.018, 6, 16), stripeMaterial);
+      stripe.position.copy(curve.getPoint(t));
+      stripe.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), curve.getTangent(t).normalize());
+      group.add(stripe);
     }
+  } else {
+    // A six-point heirloom snowflake with small split tips and a gold center.
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xd9eef0,
+      metalness: 0.48,
+      roughness: 0.3,
+    });
+    for (let armIndex = 0; armIndex < 6; armIndex += 1) {
+      const angle = (armIndex * Math.PI) / 3;
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.4, 8), mat);
+      arm.position.set(Math.cos(angle) * 0.12, Math.sin(angle) * 0.12, 0);
+      arm.rotation.z = -angle;
+      const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.13, 6), mat);
+      branch.position.set(Math.cos(angle) * 0.15, Math.sin(angle) * 0.15, 0);
+      branch.rotation.z = -angle - 0.58;
+      const branch2 = branch.clone();
+      branch2.rotation.z = -angle + 0.58;
+      group.add(arm, branch, branch2);
+    }
+    const crystal = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), gold);
+    group.add(crystal);
   }
 
   return group;
@@ -390,6 +643,7 @@ export const MagnificatTree: React.FC<MagnificatTreeProps> = ({
   const [isPlacingMode, setIsPlacingMode] = useState<boolean>(false);
   const [selectedOrnamentType, setSelectedOrnamentType] = useState<OrnamentType>('gold_bauble');
   const [pendingPosition, setPendingPosition] = useState<Vector3Coords | null>(null);
+  const [pendingSlotIndex, setPendingSlotIndex] = useState<number | null>(null);
   const [isComposerOpen, setIsComposerOpen] = useState<boolean>(false);
   const [activeWish, setActiveWish] = useState<WishOrnament | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -399,6 +653,10 @@ export const MagnificatTree: React.FC<MagnificatTreeProps> = ({
   const [isAnonymous, setIsAnonymous] = useState<boolean>(false);
   const [message, setMessage] = useState<string>('');
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const ornamentsRef = useRef(ornaments);
+  useEffect(() => {
+    ornamentsRef.current = ornaments;
+  }, [ornaments]);
 
   useEffect(() => {
     const eventAt = new Date('2026-12-12T11:00:00+05:30').getTime();
@@ -448,7 +706,7 @@ export const MagnificatTree: React.FC<MagnificatTreeProps> = ({
       0.1,
       100
     );
-    camera.position.set(0, 5.1, isNarrowViewport ? 15.2 : 11.8);
+    camera.position.set(0, 5.1, isNarrowViewport ? 15.2 : 13.2);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setClearColor(0x000000, 0);
@@ -457,8 +715,11 @@ export const MagnificatTree: React.FC<MagnificatTreeProps> = ({
     renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(renderer.domElement);
+    renderer.domElement.style.cursor = CHRISTMAS_GRAB;
 
     const controls = new OrbitControls(camera, renderer.domElement);
+    // Keep horizontal gestures for tree rotation while allowing vertical page scroll on touchscreens.
+    renderer.domElement.style.touchAction = 'pan-y';
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.target.set(0, 3.8, 0);
@@ -491,7 +752,7 @@ export const MagnificatTree: React.FC<MagnificatTreeProps> = ({
     const treeGroup = buildSnowySpruceTree();
     scene.add(treeGroup);
 
-    const topperGroup = buildGoldenStarTopper();
+    const topperGroup = buildRedBowTopper();
     scene.add(topperGroup);
 
     // Ornaments Group Container
@@ -565,18 +826,30 @@ export const MagnificatTree: React.FC<MagnificatTreeProps> = ({
           const normal = hit.face
             ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld)
             : new THREE.Vector3(0, 0, 1);
-          previewMeshRef.current.position.copy(hit.point).addScaledVector(normal, 0.16);
-          previewMeshRef.current.visible = true;
-          renderer.domElement.style.cursor = 'crosshair';
+          const clickedPosition = hit.point.clone().addScaledVector(normal, 0.16);
+          const usedSlots = new Set(ornamentsRef.current.map((wish) => wish.slotIndex));
+          const slotIndex = getNearestMagnificatWishSlotIndex(clickedPosition, usedSlots);
+          if (slotIndex !== null) {
+            const slotPosition = getMagnificatWishPosition(slotIndex);
+            previewMeshRef.current.position.set(slotPosition.x, slotPosition.y, slotPosition.z);
+            previewMeshRef.current.visible = true;
+            renderer.domElement.style.cursor = 'crosshair';
+          } else {
+            previewMeshRef.current.visible = false;
+            renderer.domElement.style.cursor = 'default';
+          }
         } else if (previewMeshRef.current) {
           previewMeshRef.current.visible = false;
-          renderer.domElement.style.cursor = 'default';
+          renderer.domElement.style.cursor = CHRISTMAS_CURSOR;
         }
       } else {
-        if (previewMeshRef.current) previewMeshRef.current.visible = false;
+        if (previewMeshRef.current) {
+          previewMeshRef.current.visible = false;
+          renderer.domElement.style.cursor = CHRISTMAS_CURSOR;
+        }
         const objects = Array.from(ornamentMeshMapRef.current.values());
         const hits = raycaster.intersectObjects(objects, true);
-        renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+        renderer.domElement.style.cursor = hits.length > 0 ? CHRISTMAS_POINTER : CHRISTMAS_GRAB;
       }
     };
 
@@ -594,13 +867,14 @@ export const MagnificatTree: React.FC<MagnificatTreeProps> = ({
           const normal = hit.face
             ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld)
             : new THREE.Vector3(0, 0, 1);
-          const pos = hit.point.clone().addScaledVector(normal, 0.16);
+          const clickedPosition = hit.point.clone().addScaledVector(normal, 0.16);
+          const usedSlots = new Set(ornamentsRef.current.map((wish) => wish.slotIndex));
+          const slotIndex = getNearestMagnificatWishSlotIndex(clickedPosition, usedSlots);
+          if (slotIndex === null) return;
+          const slotPosition = getMagnificatWishPosition(slotIndex);
 
-          setPendingPosition({
-            x: Number(pos.x.toFixed(3)),
-            y: Number(pos.y.toFixed(3)),
-            z: Number(pos.z.toFixed(3)),
-          });
+          setPendingPosition(slotPosition);
+          setPendingSlotIndex(slotIndex);
           setIsPlacingMode(false);
           if (previewMeshRef.current) previewMeshRef.current.visible = false;
           setIsComposerOpen(true);
@@ -660,7 +934,7 @@ export const MagnificatTree: React.FC<MagnificatTreeProps> = ({
       const narrow = container.clientWidth < 640;
       camera.fov = narrow ? 58 : 45;
       const direction = camera.position.clone().sub(controls.target).normalize();
-      const responsiveDistance = narrow ? 15.2 : 11.8;
+      const responsiveDistance = narrow ? 15.2 : 13.2;
       camera.position.copy(controls.target).addScaledVector(direction, responsiveDistance);
       camera.updateProjectionMatrix();
       renderer.setSize(container.clientWidth, container.clientHeight);
@@ -729,7 +1003,7 @@ export const MagnificatTree: React.FC<MagnificatTreeProps> = ({
   // ==========================================
   const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!pendingPosition || !message.trim() || isSubmitting) return;
+    if (!pendingPosition || pendingSlotIndex === null || !message.trim() || isSubmitting) return;
 
     setIsSubmitting(true);
     setSubmitError(null);
@@ -740,6 +1014,7 @@ export const MagnificatTree: React.FC<MagnificatTreeProps> = ({
         message: message.trim(),
         ornamentType: selectedOrnamentType,
         position: pendingPosition,
+        slotIndex: pendingSlotIndex,
       };
 
       const savedWish = await onSaveWish(payload);
@@ -747,6 +1022,7 @@ export const MagnificatTree: React.FC<MagnificatTreeProps> = ({
       setOrnaments((prev) => [...prev, savedWish]);
       setIsComposerOpen(false);
       setPendingPosition(null);
+      setPendingSlotIndex(null);
       setAuthorName('');
       setIsAnonymous(false);
       setMessage('');
@@ -765,18 +1041,18 @@ export const MagnificatTree: React.FC<MagnificatTreeProps> = ({
       style={{
         position: 'relative',
         width: '100%',
-        height: 'min(100svh, 900px)',
-        minHeight: '600px',
+        height: 'min(110svh, 980px)',
+        minHeight: '680px',
         overflow: 'hidden',
         background: 'transparent',
-        fontFamily: "'Inter', system-ui, sans-serif",
+        fontFamily: "var(--font-cormorant-garamond), Georgia, serif",
         userSelect: 'none',
       }}
     >
       {/* Component-local styling for the supplied tree artwork */}
       <style>{`
-        .m-calligraphy { font-family: 'Brush Script MT', 'Segoe Script', cursive; }
-        .m-serif-poster { font-family: Georgia, serif; }
+        .m-calligraphy { font-family: 'Bickham Script Pro', var(--font-pinyon-script), cursive; }
+        .m-serif-poster { font-family: var(--font-bodoni-moda), 'Bodoni 72', Georgia, serif; }
         .m-title-glow { text-shadow: 0 4px 20px rgba(255, 215, 0, 0.38); }
         .m-crimson-btn {
           background: linear-gradient(135deg, #b91c1c, #991b1b);
@@ -792,7 +1068,7 @@ export const MagnificatTree: React.FC<MagnificatTreeProps> = ({
       `}</style>
 
       {/* Three.js Canvas Mount */}
-      <div ref={mountRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 1 }} />
+      <div ref={mountRef} data-tree-canvas-mount="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 1 }} />
 
       {/* Top-Left Poster Header & Screenshot-Matched Countdown */}
       <header
@@ -922,7 +1198,7 @@ export const MagnificatTree: React.FC<MagnificatTreeProps> = ({
           }}
         >
           <span style={{ flex: '1 0 100%', textAlign: 'center' }}>
-            Choose an ornament, then tap or click where you want it on the tree.
+            Choose an ornament, then tap or click a free spot on the tree.
           </span>
           <select
             value={selectedOrnamentType}

@@ -20,6 +20,7 @@ import {
   requireClubCommunityAndGalleryAccess,
   type AuthUserContext,
 } from "@/lib/permissions/policy";
+import { CHRISTMAS_MEMBER_PHOTO_CATEGORY } from "@/lib/festival/christmas-member-photos";
 import { PERMISSIONS } from "@/lib/permissions/catalog";
 import {
   DEFAULT_TREE_HERO_MODE,
@@ -440,7 +441,14 @@ export async function listClubGalleryItems(
     where: {
       moderationStatus: "APPROVED",
       mediaAsset: { isPublic: true, deletedAt: null },
-      ...(filters?.category ? { category: filters.category } : {}),
+        ...(filters?.category
+          ? { category: filters.category }
+          : {
+              OR: [
+                { category: null },
+                { category: { not: CHRISTMAS_MEMBER_PHOTO_CATEGORY } },
+              ],
+            }),
       ...(filters?.eventSlug
         ? {
             event: {
@@ -494,6 +502,23 @@ export async function listClubGalleryItems(
         ? { slug: row.event.slug, title: row.event.title }
         : null,
   }));
+}
+
+export async function listChristmasMemberPhotos(actor: AuthUserContext) {
+  return listClubGalleryItems(actor, {
+    category: CHRISTMAS_MEMBER_PHOTO_CATEGORY,
+    limit: 200,
+  });
+}
+
+export async function getChristmasMemberPhotoCount(actor: AuthUserContext) {
+  requireClubCommunityAndGalleryAccess(actor);
+  return getPrisma().galleryItem.count({
+    where: {
+      submittedById: actor.id,
+      category: CHRISTMAS_MEMBER_PHOTO_CATEGORY,
+    },
+  });
 }
 
 export async function listClubMemories(

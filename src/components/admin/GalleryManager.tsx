@@ -151,13 +151,13 @@ export function GalleryManager({
         <form onSubmit={handleCreate} className="mt-4 grid gap-4 md:grid-cols-2">
           <div>
             <label htmlFor="gal-title" className="text-sm font-medium text-slate-900">
-              Title
+              Title (optional)
             </label>
             <input
               id="gal-title"
-              required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+              placeholder="Leave blank for no title"
               className="form-control mt-1 w-full rounded-md border border-slate-400 px-3 py-2"
             />
           </div>

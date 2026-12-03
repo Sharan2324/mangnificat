@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--font-cormorant-garamond), Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-bodoni-moda), "Bodoni 72", Georgia, serif;
+}
+
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 84px;
@@ -10,6 +15,8 @@ html {
 }
 
 body {
+  font-family: var(--font-cormorant-garamond), Georgia, "Times New Roman", serif;
+  cursor: url("/images/christmas-cursor.svg") 4 2, auto;
   background-color: #190b10;
   background-image:
     linear-gradient(rgba(22, 9, 14, 0.42), rgba(22, 8, 13, 0.62)),
@@ -17,6 +24,14 @@ body {
   background-position: center top;
   background-size: cover;
   background-attachment: fixed;
+}
+
+a:any-link,
+button,
+[role="button"],
+summary,
+label {
+  cursor: url("/images/christmas-cursor.svg") 4 2, pointer;
 }
 
 @media (max-width: 520px) {
@@ -104,6 +119,23 @@ dialog::backdrop {
 }
 
 .site-footer__brand { text-align: center; }
+.site-footer__brand-logo {
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 15px;
+  overflow: hidden;
+  border: 2px solid #d6b477;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 5px 18px rgb(0 0 0 / 24%);
+}
+.site-footer__office-name {
+  margin: -7px 0 11px;
+  color: #f5dfb1;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
 .site-footer__eyebrow {
   margin: 0 0 6px;
   color: #e8c678;
@@ -115,9 +147,11 @@ dialog::backdrop {
 .site-footer__brand h2 {
   margin: 0;
   color: #f5dfb1;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(1.7rem, 4vw, 2.65rem);
-  letter-spacing: 0.12em;
+  font-family: "Bickham Script Pro", var(--font-pinyon-script), cursive;
+  font-size: clamp(2.7rem, 6vw, 4.2rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1;
 }
 .site-footer__brand > p:last-child { margin: 5px 0 0; color: rgb(255 246 229 / 83%); }
 .site-footer__details {
@@ -184,7 +218,7 @@ dialog::backdrop {
 .about-magnificat h2 {
   margin: 0 0 17px;
   color: #5a1a32;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-bodoni-moda), "Bodoni 72", Georgia, serif;
   font-size: clamp(1.8rem, 3vw, 2.5rem);
 }
 .about-magnificat__copy { max-width: 78ch; font-size: 0.98rem; line-height: 1.8; }
@@ -293,11 +327,11 @@ dialog::backdrop {
 }
 .login-card__star { position: absolute; top: 22px; right: 25px; color: #edcc87; font-size: 2rem; text-shadow: 0 0 22px rgb(241 201 124 / 85%); }
 .login-card__eyebrow { color: #e9c67c; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; }
-.login-card__story h1 { max-width: 10ch; margin: 10px 0 16px; color: #fff5df; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.1rem, 4.5vw, 3.1rem); line-height: 1.08; }
+.login-card__story h1 { max-width: 10ch; margin: 10px 0 16px; color: #fff5df; font-family: var(--font-bodoni-moda), "Bodoni 72", Georgia, serif; font-size: clamp(2.1rem, 4.5vw, 3.1rem); line-height: 1.08; }
 .login-card__message { max-width: 36ch; color: rgb(255 247 232 / 88%); font-size: 0.98rem; line-height: 1.75; }
 .login-card__note { margin-top: 25px; border-left: 2px solid #d7ac5d; padding-left: 12px; color: #f4dba8; font-size: 0.78rem; line-height: 1.55; }
 .login-card__form { align-self: center; padding: clamp(24px, 4vw, 48px); }
-.login-card__form h2 { margin: 0; color: #54182f; font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.5rem, 2.7vw, 2rem); }
+.login-card__form h2 { margin: 0; color: #54182f; font-family: var(--font-bodoni-moda), "Bodoni 72", Georgia, serif; font-size: clamp(1.5rem, 2.7vw, 2rem); }
 .login-card__form > p { margin: 7px 0 23px; color: #765a5e; font-size: 0.88rem; line-height: 1.5; }
 .login-form input { border-radius: 11px; background: rgb(255 255 255 / 79%); color: #35121f; }
 .login-form input:focus { border-color: #8b3a4b; outline-color: #ad7b39; }
@@ -334,7 +368,7 @@ dialog::backdrop {
   .login-card__story { min-height: 300px; padding: 22px; }
   .login-card__story h1 { font-size: clamp(1.7rem, 5vh, 2.5rem); }
   .login-card__form { padding: 20px 26px; }
-  [data-magnificat-tree-stage="true"] { height: 100svh !important; min-height: 360px !important; }
+  [data-magnificat-tree-stage="true"] { height: max(100svh, 520px) !important; min-height: 520px !important; }
   [data-tree-header="true"] { top: 12px !important; left: 16px !important; max-width: min(52vw, 490px) !important; }
   [data-tree-title="true"] { font-size: clamp(2rem, 9vh, 3.2rem) !important; }
   .activity-panel__header { padding-block: 12px; }
@@ -355,8 +389,13 @@ dialog::backdrop {
 
 @media (max-width: 640px) {
   [data-magnificat-tree-stage="true"] {
-    height: min(100svh, 820px) !important;
-    min-height: 620px !important;
+    height: min(110svh, 800px) !important;
+    min-height: 700px !important;
+  }
+
+  [data-tree-canvas-mount="true"] {
+    inset: 290px 0 0 !important;
+    height: auto !important;
   }
 
   [data-tree-header="true"] {
@@ -469,16 +508,16 @@ dialog::backdrop {
 }
 
 .storybook-shell {
-  font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+  font-family: var(--font-cormorant-garamond), Georgia, serif;
   color: var(--storybook-ink);
 }
 
 .storybook-sans {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-cormorant-garamond), Georgia, serif;
 }
 
 .storybook-heading {
-  font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+  font-family: var(--font-bodoni-moda), "Bodoni 72", Georgia, serif;
   text-wrap: balance;
 }
 
@@ -629,8 +668,8 @@ dialog::backdrop {
 }
 
 .storybook-script {
-  font-family: "Brush Script MT", "Segoe Script", "Snell Roundhand", Georgia, serif;
-  font-style: italic;
+  font-family: "Bickham Script Pro", var(--font-pinyon-script), "Brush Script MT", cursive;
+  font-style: normal;
 }
 
 .magnificat-loader-surface {

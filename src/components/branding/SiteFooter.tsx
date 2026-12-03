@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import Image from "next/image";
 
 export function SiteFooter() {
   const pathname = usePathname();
@@ -10,8 +11,18 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="site-footer__inner">
         <div className="site-footer__brand">
+          <div className="site-footer__brand-logo">
+            <Image
+              src="/branding/swo-logo.png"
+              alt="Student Welfare Office, Delhi NCR Campus"
+              width={96}
+              height={96}
+              className="h-full w-full rounded-full object-contain p-1"
+            />
+          </div>
+          <p className="site-footer__office-name">Student Welfare Office</p>
           <p className="site-footer__eyebrow">Christ Music Society · CMS</p>
-          <h2>MAGNIFICAT</h2>
+          <h2>Magnificat</h2>
           <p>Letters from Christmas</p>
         </div>
         <div className="site-footer__details">

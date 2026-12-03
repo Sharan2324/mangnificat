@@ -80,10 +80,15 @@ export default async function ClubGalleryPage({
               Magnificat Club Photo Gallery
             </h1>
             <p className="storybook-sans storybook-prose mt-2 text-sm text-[#3E242E]">
-              Every frame on the Christmas memory tree is an administrator-approved photograph restricted to authenticated club members and administrators. Gallery uploads, moderation, and deletions remain strictly Admin-only.
+              Browse the approved Christmas memory gallery, or add up to three photos to the separate member collection. Administrators can remove photos from either collection.
             </p>
           </div>
-          <SantaCompanion pose="ornament-hang" accentHex="#54182F" size="sm" />
+          <div className="flex flex-col items-start gap-3 sm:items-end">
+            <SantaCompanion pose="ornament-hang" accentHex="#54182F" size="sm" />
+            <Link href="/gallery/christmas-photos" className="inline-flex min-h-11 items-center rounded-lg bg-[#8E1B2D] px-4 py-2 text-sm font-bold text-white shadow transition hover:bg-[#6C1425]">
+              Add your Christmas photos
+            </Link>
+          </div>
         </div>
 
         {(eventSlug || category || categories.length > 0) && (

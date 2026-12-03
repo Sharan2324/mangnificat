@@ -17,6 +17,7 @@ export function MagnificatWishTreeClient({
       headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
       body: JSON.stringify({
         ornamentType: DATABASE_ORNAMENT_BY_VISUAL_TYPE[wish.ornamentType],
+        slotIndex: wish.slotIndex,
         message: wish.message,
         displayName: wish.isAnonymous ? undefined : wish.authorName,
       }),

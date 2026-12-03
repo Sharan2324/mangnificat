@@ -3,6 +3,11 @@
   margin: 0 auto;
 }
 
+.animationStage {
+  height: min(85svh, 900px);
+  min-height: 460px;
+}
+
 .animationStage:fullscreen {
   width: 100vw;
   height: 100vh;
@@ -62,16 +67,17 @@
 .title {
   margin: 0;
   color: #54182f;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-bodoni-moda), "Bodoni 72", Georgia, serif;
   font-size: clamp(1.8rem, 4vw, 2.8rem);
   line-height: 1.14;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .tagline {
   margin: 0.55rem 0 1.2rem;
   color: #28553d;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-cormorant-garamond), Georgia, serif;
   font-size: 1.05rem;
   font-style: italic;
 }
@@ -179,7 +185,7 @@
 }
 
 .paperHeading {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-bodoni-moda), "Bodoni 72", Georgia, serif;
   font-size: clamp(1rem, 3.5vw, 1.4rem);
   font-weight: 700;
   line-height: 1.1;
@@ -192,7 +198,7 @@
 }
 
 .paperCopy {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-cormorant-garamond), Georgia, serif;
   font-size: 0.7rem;
   font-style: italic;
 }
@@ -335,7 +341,7 @@
 .greeting {
   margin: 1.25rem 0 0.8rem;
   color: #54182f;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-bodoni-moda), "Bodoni 72", Georgia, serif;
   font-size: 1rem;
   font-weight: 700;
 }
@@ -350,7 +356,7 @@
 .signoff {
   margin: 1.25rem 0 0;
   color: #54182f;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-cormorant-garamond), Georgia, serif;
   font-style: italic;
   line-height: 1.65;
 }
@@ -368,10 +374,79 @@
   .page { width: min(100%, 64rem); }
   .closeLink { min-height: 2.15rem; margin-bottom: 0.45rem; }
   .letter { padding: clamp(1rem, 3vw, 2rem); }
+  .animationStage { height: min(78svh, 28rem); min-height: 18rem; }
   .letterExperience { min-height: min(72svh, 24rem); margin-block: 0.7rem 1rem; padding: 0.8rem 1rem 0.5rem; }
   .envelope { height: min(58svh, 17rem); margin-block: 0.25rem 0.5rem; }
   .letterPaper { height: min(46svh, 13rem); }
   .animationCaption { font-size: 0.68rem; }
+}
+
+@media (max-width: 640px) and (orientation: portrait) {
+  .page {
+    width: 100%;
+    padding-inline: 0.65rem;
+  }
+
+  .closeLink {
+    min-height: 2.35rem;
+    margin-bottom: 0.55rem;
+    padding-inline: 0.75rem;
+    font-size: 0.82rem;
+  }
+
+  .letter {
+    padding: 1rem;
+    border-radius: 0.9rem;
+  }
+
+  .letterNumber {
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+  }
+
+  .title {
+    font-size: clamp(1.55rem, 7.2vw, 2.1rem);
+    line-height: 1.12;
+  }
+
+  .tagline {
+    margin-bottom: 0.8rem;
+    font-size: 0.98rem;
+  }
+
+  .animationStage {
+    height: min(80svh, 43rem);
+    min-height: 27rem;
+    margin-block: 0.8rem 1rem;
+    border-radius: 0.8rem;
+  }
+
+  .animationStage > header {
+    top: 0.55rem;
+    right: 0.55rem;
+    gap: 0.35rem;
+  }
+
+  .animationStage > header button {
+    min-height: 2.15rem;
+    padding: 0.35rem 0.6rem;
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+  }
+
+  .greeting {
+    margin-top: 1rem;
+  }
+
+  .copy p {
+    margin-bottom: 0.8rem;
+    font-size: 0.96rem;
+    line-height: 1.6;
+  }
+
+  .signoff {
+    overflow-wrap: anywhere;
+  }
 }
 
 @keyframes letter-present {

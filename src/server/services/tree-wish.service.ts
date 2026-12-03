@@ -211,16 +211,24 @@ export async function submitTreeWish(input: {
         );
       }
 
-      // ── 4. Find next available slot (1–150) ───────────────────────────────
+      // ── 4. Keep the member's chosen location when provided ────────────────
       const usedSlots = await tx.$queryRaw<Array<{ slot_index: number }>>`
         SELECT "slotIndex" AS slot_index FROM "TreeWish" ORDER BY "slotIndex"
       `;
       const usedSet = new Set(usedSlots.map((r) => r.slot_index));
-      let nextSlot: number | null = null;
-      for (let i = 1; i <= TREE_WISH_MAX_CAPACITY; i++) {
-        if (!usedSet.has(i)) {
-          nextSlot = i;
-          break;
+      let nextSlot = data.slotIndex ?? null;
+      if (nextSlot !== null) {
+        if (usedSet.has(nextSlot)) {
+          throw new ConflictError(
+            "That tree position was just taken. Please choose another spot."
+          );
+        }
+      } else {
+        for (let i = 1; i <= TREE_WISH_MAX_CAPACITY; i++) {
+          if (!usedSet.has(i)) {
+            nextSlot = i;
+            break;
+          }
         }
       }
       if (nextSlot === null) {

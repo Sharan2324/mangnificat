@@ -75,7 +75,6 @@ function PolaroidCard({
   rotationDeg,
   isApex,
   eager,
-  compactMobile,
   imageFailed,
   onImageError,
   onOpen,
@@ -85,7 +84,6 @@ function PolaroidCard({
   rotationDeg: number;
   isApex: boolean;
   eager: boolean;
-  compactMobile: boolean;
   imageFailed: boolean;
   onImageError: () => void;
   onOpen: () => void;
@@ -100,11 +98,10 @@ function PolaroidCard({
     }
   }, [imageFailed, onImageError]);
 
+  const mobileWidth = "w-[clamp(2.8rem,15vw,5.75rem)]";
   const widthClasses = isApex
-    ? "w-28 sm:w-36 md:w-40"
-    : compactMobile
-      ? "w-[62px] sm:w-28 md:w-32 lg:w-36"
-      : "w-24 sm:w-28 md:w-32 lg:w-36";
+    ? `${mobileWidth} sm:w-36 md:w-40`
+    : `${mobileWidth} sm:w-28 md:w-32 lg:w-36`;
 
   return (
     <button
@@ -293,7 +290,6 @@ export function ChristmasGalleryTree({
                       rotationDeg={slot.rotationDeg}
                       isApex={slot.isApex}
                       eager={slot.globalIndex < 3}
-                      compactMobile={row.length >= 4}
                       imageFailed={Boolean(failedIds[slot.item.id])}
                       onImageError={() => markImageFailed(slot.item.id)}
                       onOpen={() => openLightbox(slot.globalIndex)}
@@ -349,7 +345,6 @@ export function ChristmasGalleryTree({
                 rotationDeg={slot.rotationDeg}
                 isApex={false}
                 eager={false}
-                compactMobile={false}
                 imageFailed={Boolean(failedIds[slot.item.id])}
                 onImageError={() => markImageFailed(slot.item.id)}
                 onOpen={() => openLightbox(slot.globalIndex)}
