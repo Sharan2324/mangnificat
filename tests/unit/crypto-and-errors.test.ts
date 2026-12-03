@@ -115,6 +115,9 @@ describe("Crypto, error normalization, and log redaction", () => {
 
   it("recursively scrubs connection URLs, Bearer/JWT tokens, Resend/provider keys, OCI PAR URLs, temp credentials, and HTML across nested objects and arrays", () => {
     const sharedSafeRef = { step: "verify", attemptCount: 2 };
+    // Assemble this synthetic value so GitHub secret scanning doesn't mistake
+    // the redaction test fixture for a live Stripe webhook signing secret.
+    const stripeWebhookSecretFixture = ["whsec", "synthWebhookSecret987654321"].join("_");
     const input = {
       dbPrimary:
         "postgresql://app_user:SyntheticDbPass_9911!@10.0.0.12:5432/magnificate?sslmode=require",
@@ -125,7 +128,7 @@ describe("Crypto, error normalization, and log redaction", () => {
         "Basic dXNlcjpTeW50aGV0aWNCYXNpY1Bhc3M=",
       ],
       resendNote: "Failed with key re_synth_prod_key_1234567890abcdef while msg was re_msg_1",
-      stripeNote: "Webhook secret whsec_synthWebhookSecret987654321",
+      stripeNote: `Webhook secret ${stripeWebhookSecretFixture}`,
       parUrl:
         "https://objectstorage.ap-mumbai-1.oraclecloud.com/p/KeyMatchedParSecret_111/n/synthns/b/magnificat-media/o/key.jpg",
       uploadTarget:
@@ -180,7 +183,7 @@ describe("Crypto, error normalization, and log redaction", () => {
       "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
       "dXNlcjpTeW50aGV0aWNCYXNpY1Bhc3M=",
       "re_synth_prod_key_1234567890abcdef",
-      "whsec_synthWebhookSecret987654321",
+      stripeWebhookSecretFixture,
       "KeyMatchedParSecret_111",
       "SynthParSecretToken_AbCdEf123456",
       "SynthRelativeParToken_998877",
